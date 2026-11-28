@@ -1,5 +1,7 @@
 # Diário de Leitura
 
+**Navegação** · [Aplicação Ruby no terminal](#aplicação-ruby-no-terminal) · [Biblioteca Ruby e exemplos](#biblioteca-ruby-e-exemplos) · [Código e estudo](docs/ENGENHARIA_REVERSA.md)
+
 ## Aplicação Ruby no terminal
 
 Aplicação de terminal em **Ruby**, sem dependências externas de produção, para acompanhar livros, sessões, metas, anotações e estatísticas. Os dados ficam em um arquivo JSON local.
@@ -141,3 +143,9 @@ Os dados ficam em memória; a exportação retorna uma string JSON e não grava 
 O roteiro histórico está em [docs/PRIMEIRO_INCREMENTO.md](docs/PRIMEIRO_INCREMENTO.md). Recursos futuros ali descritos não representam funcionalidades já entregues.
 
 A biblioteca `ReadingJournal` mantém as sessões em ordem cronológica, inclusive durante a importação de backups, e estabelece limites de 10.000 livros e 100.000 sessões por livro. O núcleo `ReadingDiary` aplica os mesmos limites de catálogo e histórico e rejeita estados malformados.
+
+## Código e roteiro de estudo
+
+Como calcular uma sequência de dias sem confundir várias sessões no mesmo dia com vários dias? O [guia de engenharia reversa](docs/ENGENHARIA_REVERSA.md) reúne o mapa dos módulos e uma pergunta técnica baseada no projeto.
+
+Mantido por [João Junior](https://github.com/juniordev830).
