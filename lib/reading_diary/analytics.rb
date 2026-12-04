@@ -137,7 +137,9 @@ module ReadingDiary
   def self.estimate_finish(state, id:, on:)
     validate_range!(on, on)
     book = find_book(state, id)
-    remaining = book["pages"] - book["current_page"]
+    last_session = book.fetch("sessions").reverse_each.find { |session| session.fetch("date") <= on }
+    progress = last_session&.fetch("page") || 0
+    remaining = book.fetch("pages") - progress
     return { "id" => id, "days" => 0, "date" => on, "method" => "finished" } if remaining.zero?
     goal = book["goal"]
     if goal

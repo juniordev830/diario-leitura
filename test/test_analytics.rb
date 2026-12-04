@@ -169,6 +169,24 @@ class ReadingDiaryAnalyticsTest < Minitest::Test
     assert_equal "2026-11-29", estimate["date"]
   end
 
+  def test_estimate_on_past_date_uses_all_progress_on_that_day_but_not_later_sessions
+    pace = ReadingDiary.estimate_finish(@state, id: "alpha", on: "2026-11-02")
+    assert_equal "recent_30_days", pace["method"]
+    assert_equal 56, pace["days"]
+
+    ReadingDiary.set_goal(@state, id: "alpha", pages_per_day: 10)
+    goal = ReadingDiary.estimate_finish(@state, id: "alpha", on: "2026-11-02")
+    assert_equal "goal", goal["method"]
+    assert_equal 7, goal["days"]
+    assert_equal "2026-11-09", goal["date"]
+  end
+
+  def test_estimate_before_first_session_ignores_later_completion
+    estimate = ReadingDiary.estimate_finish(@state, id: "beta", on: "2026-11-01")
+    assert_equal "insufficient_activity", estimate["method"]
+    assert_nil estimate["date"]
+  end
+
   def test_history_includes_session_deltas
     history = ReadingDiary.history(@state, id: "alpha")
     assert_equal [10, 20, 5, 20], history.map { |entry| entry["pages_read"] }

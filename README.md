@@ -57,7 +57,7 @@ ruby bin/diario.rb streak leitura.json
 ruby bin/diario.rb monthly leitura.json
 ```
 
-O sistema oferece totais de páginas, livros iniciados/concluídos, dias ativos, sequência de dias com leitura, histórico por livro, progresso percentual e média de páginas por dia ativo. A estimativa de conclusão usa a meta diária configurada ou a média dos últimos 30 dias; sem atividade recente, retorna uma previsão indisponível em vez de inventar uma data.
+O sistema oferece totais de páginas, livros iniciados/concluídos, dias ativos, sequência de dias com leitura, histórico por livro, progresso percentual e média de páginas por dia ativo. A estimativa de conclusão usa a meta diária configurada ou a média dos últimos 30 dias; sem atividade recente, retorna uma previsão indisponível em vez de inventar uma data. O progresso é calculado até a data informada em `estimate`, sem contar sessões posteriores. A meta usada é a configurada atualmente; o diário não registra alterações históricas de meta.
 
 ### Exportação e backup
 
