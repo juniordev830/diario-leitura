@@ -146,6 +146,22 @@ class ReadingDiaryCLITest < Minitest::Test
     assert_equal 8, call("estimate", "book", "2026-11-08")[1]["days"]
   end
 
+  def test_estimate_uses_progress_on_requested_date_without_changing_the_file
+    seed
+    call("goal", "book", "10")
+    call("read", "book", "2026-11-08", "20", "A")
+    call("read", "book", "2026-11-09", "100", "B")
+    before = File.binread(@path)
+
+    code, estimate, error = call("estimate", "book", "2026-11-08")
+    assert_equal 0, code, error
+    assert_equal "goal", estimate["method"]
+    assert_equal 8, estimate["days"]
+    assert_equal "2026-11-16", estimate["date"]
+    assert_equal "finished", call("estimate", "book", "2026-11-09")[1]["method"]
+    assert_equal before, File.binread(@path)
+  end
+
   def test_notes_search
     seed
     call("read", "book", "2026-11-08", "20", "Conceitos de Ruby")
