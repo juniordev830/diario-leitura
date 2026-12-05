@@ -61,6 +61,21 @@ class ReadingDiaryCLITest < Minitest::Test
     assert_empty call("search", "inexistente")[1]
   end
 
+  def test_weekly_reference_range_is_read_only_and_rejects_incomplete_dates
+    assert_equal [0, {}, ""], call("weekly")
+    refute File.exist?(@path)
+    seed
+    call("read", "book", "2026-11-01", "20", "Nota fictícia")
+    call("read", "book", "2026-11-02", "45", "Capítulo")
+    original = File.binread(@path)
+    assert_equal [0, { "2026-10-26" => 20, "2026-11-02" => 25 }, ""], call("weekly")
+    assert_equal [0, { "2026-11-02" => 25 }, ""], call("weekly", "2026-11-02", "2026-11-02")
+    assert_equal 2, call("weekly", "2026-11-02")[0]
+    assert_equal 2, call("weekly", "2026-02-30", "2026-11-02")[0]
+    assert_equal 2, call("weekly", "2026-11-02", "2026-10-30")[0]
+    assert_equal original, File.binread(@path)
+  end
+
   def test_rename_changes_title
     seed
     code, book, = call("rename", "book", "Novo")

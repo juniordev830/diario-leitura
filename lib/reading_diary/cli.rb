@@ -27,6 +27,7 @@ module ReadingDiary
         goal-report arquivo ID DATA
         estimate arquivo ID DATA
         notes arquivo TEXTO [ID]
+        weekly arquivo [DATA_INICIAL DATA_FINAL]
         monthly arquivo
         export arquivo csv|json books|sessions|daily destino [ID]
         backup arquivo destino.json
@@ -109,6 +110,11 @@ module ReadingDiary
       when "notes"
         expect_between!(args, 1, 2, "notes TEXTO [ID]")
         ReadingDiary.search_notes(ReadingDiary::Storage.load(path), query: args[0], id: args[1])
+      when "weekly"
+        unless [0, 2].include?(args.length)
+          raise ReadingDiary::Error, "Uso: weekly [DATA_INICIAL DATA_FINAL]"
+        end
+        ReadingDiary.weekly_pages(ReadingDiary::Storage.load(path), from: args[0], to: args[1])
       when "monthly"
         expect!(args, 0, "monthly")
         ReadingDiary.monthly_pages(ReadingDiary::Storage.load(path))

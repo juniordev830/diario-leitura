@@ -48,6 +48,23 @@ class ReadingDiaryAnalyticsTest < Minitest::Test
     assert_raises(ReadingDiary::Error) { ReadingDiary.validate_range!("2026-1-1", nil) }
   end
 
+  def test_weekly_pages_groups_by_monday_and_preserves_prior_page_progress
+    assert_equal({ "2026-10-26" => 10, "2026-11-02" => 125 },
+                 ReadingDiary.weekly_pages(@state))
+    assert_equal({ "2026-11-02" => 65 },
+                 ReadingDiary.weekly_pages(@state, from: "2026-11-02", to: "2026-11-03"))
+    assert_empty ReadingDiary.weekly_pages(@state, from: "2025-01-01", to: "2025-02-01")
+  end
+
+  def test_weekly_pages_uses_monday_even_when_week_straddles_new_year
+    state = ReadingDiary.empty
+    ReadingDiary.add_book(state, id: "cross", title: "Livro fictício", pages: 50)
+    ReadingDiary.add_session(state, id: "cross", date: "2026-12-31", page: 10, note: "")
+    ReadingDiary.add_session(state, id: "cross", date: "2027-01-02", page: 30, note: "")
+    ReadingDiary.add_session(state, id: "cross", date: "2027-01-04", page: 35, note: "")
+    assert_equal({ "2026-12-28" => 30, "2027-01-04" => 5 }, ReadingDiary.weekly_pages(state))
+  end
+
   def test_book_report_contains_progress_and_average
     report = ReadingDiary.book_report(@state, id: "alpha")
     assert_equal 55, report["read_pages"]
