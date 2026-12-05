@@ -170,6 +170,14 @@ module ReadingDiary
     end.sort_by { |entry| [entry["date"], entry["book_id"], entry["page"]] }
   end
 
+  def self.weekly_pages(state, from: nil, to: nil)
+    daily_pages(state, from: from, to: to).each_with_object(Hash.new(0)) do |(date, pages), weeks|
+      day = Date.iso8601(date)
+      monday = day - (day.cwday - 1)
+      weeks[monday.iso8601] += pages
+    end.sort.to_h
+  end
+
   def self.monthly_pages(state)
     daily_pages(state).each_with_object(Hash.new(0)) do |(date, pages), months|
       months[date[0, 7]] += pages
