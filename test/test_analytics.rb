@@ -109,6 +109,30 @@ class ReadingDiaryAnalyticsTest < Minitest::Test
     assert_equal "2026-11-04", report["most_recent_activity"]
   end
 
+  def test_overview_reuses_each_books_daily_totals
+    events = Hash.new(0)
+    trace = TracePoint.new(:call) do |call|
+      if call.self.equal?(ReadingDiary) && %i[daily_pages_for find_book].include?(call.method_id)
+        events[call.method_id] += 1
+      end
+    end
+    report = trace.enable { ReadingDiary.overview(@state) }
+    assert_equal 0, events[:find_book]
+    assert_equal 2, events[:daily_pages_for]
+    assert_equal 135, report["pages_read"]
+    assert_equal({ "longest" => 4, "last" => 4, "ended_on" => "2026-11-04" }, report["streak"])
+  end
+
+  def test_overview_preserves_zero_page_activity_and_rejects_invalid_books
+    read("alpha", "2026-11-05", 55)
+    report = ReadingDiary.overview(@state)
+    assert_equal 4, report["active_days"]
+    assert_equal "2026-11-05", report["most_recent_activity"]
+    assert_equal "2026-11-04", report.fetch("streak").fetch("ended_on")
+    ReadingDiary.find_book(@state, "alpha")["current_page"] = 60
+    assert_raises(ReadingDiary::Error) { ReadingDiary.overview(@state) }
+  end
+
   def test_overview_sorts_by_completion
     ids = ReadingDiary.overview(@state)["books_by_progress"].map { |book| book["id"] }
     assert_equal %w[beta alpha], ids
