@@ -42,7 +42,10 @@ module ReadingDiary
 
   def self.book_report(state, id:)
     book = find_book(state, id)
-    daily = daily_pages_for(book)
+    report_for_book(book, daily_pages_for(book))
+  end
+
+  def self.report_for_book(book, daily)
     remaining = book["pages"] - book["current_page"]
     active_days = daily.count { |_, pages| pages.positive? }
     average = active_days.zero? ? 0.0 : (book["current_page"].to_f / active_days).round(2)
@@ -63,10 +66,17 @@ module ReadingDiary
     }
   end
 
+  private_class_method :report_for_book
+
   def self.overview(state)
     validate!(state)
-    reports = books(state).map { |book| book_report(state, id: book["id"]) }
-    daily = daily_pages(state)
+    totals = Hash.new(0)
+    reports = books(state).map do |book|
+      days = daily_pages_for(book)
+      days.each { |date, pages| totals[date] += pages }
+      report_for_book(book, days)
+    end
+    daily = totals.sort.to_h
     {
       "books" => reports.length,
       "unread" => reports.count { |book| book["status"] == "unread" },
