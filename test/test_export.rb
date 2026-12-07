@@ -76,6 +76,27 @@ class ReadingDiaryExportTest < Minitest::Test
     assert_equal "book", report[0]["id"]
   end
 
+  def test_books_exports_preserve_catalog_order_without_individual_lookups
+    ReadingDiary.add_book(@state, id: "antes-alfabeticamente", title: "Outro livro", pages: 120)
+    books = @state.fetch("books")
+    comparisons = 0
+    books.define_singleton_method(:find) do |&predicate|
+      super() do |book|
+        comparisons += 1
+        predicate.call(book)
+      end
+    end
+
+    csv = CSV.parse(ReadingDiary::Export.export(@state, format: "csv", scope: "books"), headers: true)
+    json = JSON.parse(ReadingDiary::Export.export(@state, format: "json", scope: "books"))
+
+    assert_equal %w[book antes-alfabeticamente], csv.map { |row| row["id"] }
+    assert_equal %w[book antes-alfabeticamente], json.map { |row| row["id"] }
+    assert_equal [50, 0], csv.map { |row| row["current_page"].to_i }
+    assert_equal [50, 0], json.map { |row| row["read_pages"] }
+    assert_equal 0, comparisons, "exportação não deve reconsultar livros por ID"
+  end
+
   def test_json_sessions_export_filters_dates
     json = ReadingDiary::Export.export(@state, format: "json", scope: "sessions",
                                        from: "2026-11-02", to: "2026-11-02")
