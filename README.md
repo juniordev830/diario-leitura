@@ -32,6 +32,7 @@ ruby bin/diario.rb list leitura.json
 ruby bin/diario.rb search leitura.json "livro"
 ruby bin/diario.rb rename leitura.json livro-1 "Novo título"
 ruby bin/diario.rb tag leitura.json livro-1 "estudo,tecnologia"
+ruby bin/diario.rb search leitura.json "livro" --tag estudo --status reading
 ruby bin/diario.rb goal leitura.json livro-1 15
 ruby bin/diario.rb goal-report leitura.json livro-1 2026-11-09
 ruby bin/diario.rb estimate leitura.json livro-1 2026-11-09
@@ -44,6 +45,7 @@ ruby bin/diario.rb undo leitura.json livro-1
 - Títulos: 1 a 200 caracteres; livros: 1 a 100.000 páginas.
 - Datas: ISO 8601 estrito (`AAAA-MM-DD`); sessões não podem retroceder na data ou página.
 - Notas: até 2.000 caracteres; até 20 etiquetas por livro.
+- A busca combina texto, etiqueta e estado (`unread`, `reading` ou `finished`). Passe `""` no lugar do texto para usar apenas os filtros.
 - Metas: 1 a 1.000 páginas/dia; `goal ... off` remove a meta.
 - `undo` remove **somente a última sessão** e restaura o progresso anterior.
 - Remoção permanente exige `ruby bin/diario.rb remove leitura.json livro-1 CONFIRM`. Faça backup antes.
