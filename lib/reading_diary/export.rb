@@ -26,8 +26,7 @@ module ReadingDiary
     end
 
     def books_csv(state)
-      rows = ReadingDiary.books(state).map do |book|
-        report = ReadingDiary.book_report(state, id: book["id"])
+      rows = ReadingDiary.book_reports(state).map do |report|
         {
           "id" => report["id"], "title" => report["title"], "status" => report["status"],
           "pages" => report["total_pages"], "current_page" => report["read_pages"],
@@ -57,7 +56,7 @@ module ReadingDiary
       data = case scope
              when "books"
                raise ReadingDiary::Error, "filtros nao suportados para livros" if id || from || to
-               format == "csv" ? books_csv(state) : ReadingDiary.books(state).map { |book| ReadingDiary.book_report(state, id: book["id"]) }
+               format == "csv" ? books_csv(state) : ReadingDiary.book_reports(state)
              when "sessions"
                raise ReadingDiary::Error, "filtro de datas nao suportado para sessoes CSV" if format == "csv" && (from || to)
                format == "csv" ? sessions_csv(state, id: id) : ReadingDiary.history(state, id: id, from: from, to: to)

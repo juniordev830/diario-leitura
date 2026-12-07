@@ -45,6 +45,11 @@ module ReadingDiary
     report_for_book(book, daily_pages_for(book))
   end
 
+  # Preserve catalog order without looking up each book again by identifier.
+  def self.book_reports(state)
+    books(state).map { |book| report_for_book(book, daily_pages_for(book)) }
+  end
+
   def self.report_for_book(book, daily)
     remaining = book["pages"] - book["current_page"]
     active_days = daily.count { |_, pages| pages.positive? }
