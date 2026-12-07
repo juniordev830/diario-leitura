@@ -7,13 +7,16 @@ module ReadingDiary
   module CLI
     module_function
 
+    SEARCH_USAGE = "search TEXTO [--tag ETIQUETA] [--status unread|reading|finished]"
+    SEARCH_FLAGS = { "--tag" => :tag, "--status" => :status }.freeze
+
     HELP = <<~TEXT
       Uso: ruby bin/diario.rb COMANDO arquivo.json [argumentos]
         add arquivo ID TITULO TOTAL_PAGINAS
         read arquivo ID AAAA-MM-DD PAGINA_ATUAL NOTA
         summary arquivo
         list arquivo
-        search arquivo TEXTO
+        search arquivo TEXTO [--tag ETIQUETA] [--status unread|reading|finished]
         rename arquivo ID NOVO_TITULO
         tag arquivo ID etiqueta1,etiqueta2
         goal arquivo ID PAGINAS_POR_DIA|off
@@ -82,8 +85,16 @@ module ReadingDiary
         expect!(args, 0, "list")
         ReadingDiary.search_books(ReadingDiary::Storage.load(path)).map { |book| { "id" => book["id"], "title" => book["title"] } }
       when "search"
-        expect!(args, 1, "search TEXTO")
-        ReadingDiary.search_books(ReadingDiary::Storage.load(path), query: args[0]).map do |book|
+        query, *flags = args
+        raise ReadingDiary::Error, "Uso: #{SEARCH_USAGE}" unless query && flags.length.even?
+
+        filters = {}
+        flags.each_slice(2) do |name, value|
+          key = SEARCH_FLAGS[name]
+          raise ReadingDiary::Error, "Uso: #{SEARCH_USAGE}" unless key && !filters.key?(key)
+          filters[key] = value
+        end
+        ReadingDiary.search_books(ReadingDiary::Storage.load(path), query: query, **filters).map do |book|
           { "id" => book["id"], "title" => book["title"], "tags" => book.fetch("tags", []) }
         end
       when "stats"

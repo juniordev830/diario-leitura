@@ -5,6 +5,8 @@ require "tmpdir"
 require "fileutils"
 require "stringio"
 require "json"
+require "open3"
+require "rbconfig"
 require_relative "../lib/reading_diary/cli"
 
 class ReadingDiaryCLITest < Minitest::Test
@@ -59,6 +61,41 @@ class ReadingDiaryCLITest < Minitest::Test
     assert_equal "book", call("list")[1][0]["id"]
     assert_equal "book", call("search", "livro")[1][0]["id"]
     assert_empty call("search", "inexistente")[1]
+  end
+
+  def test_terminal_search_combines_title_tag_and_status_without_rewriting_diary
+    call("add", "campo", "Livro de campo", "100")
+    call("add", "viagem", "Livro de viagem", "100")
+    call("add", "pratica", "Livro de prática", "100")
+    call("add", "guia", "Guia sintético", "100")
+    %w[campo viagem guia].each { |id| call("tag", id, "estudo") }
+    call("read", "campo", "2026-11-08", "20", "A")
+    call("read", "pratica", "2026-11-08", "20", "B")
+    call("read", "guia", "2026-11-08", "20", "C")
+    before = File.binread(@path)
+    entry = File.expand_path("../bin/diario.rb", __dir__)
+
+    stdout, stderr, status = Open3.capture3(RbConfig.ruby, entry, "search", @path,
+                                         "livro", "--status", "reading", "--tag", "estudo")
+    assert status.success?, stderr
+    assert_empty stderr
+    assert_equal [{ "id" => "campo", "title" => "Livro de campo", "tags" => ["estudo"] }], JSON.parse(stdout)
+    assert_equal %w[campo viagem pratica], call("search", "livro")[1].map { |book| book["id"] }
+    assert_equal ["viagem"], call("search", "", "--tag", "estudo", "--status", "unread")[1].map { |book| book["id"] }
+    assert_equal before, File.binread(@path)
+  end
+
+  def test_search_rejects_incomplete_duplicate_and_invalid_filters
+    seed
+    before = File.binread(@path)
+    [["--status"], ["--tag", "--status", "reading"], ["--tag", "a", "--tag", "b"],
+     ["--unknown", "x"], ["--status", "inexistente"], ["--tag", "inválida"]].each do |flags|
+      code, output, error = call("search", "livro", *flags)
+      assert_equal 2, code, flags.inspect
+      assert_nil output
+      assert_match(/Erro:/, error)
+    end
+    assert_equal before, File.binread(@path)
   end
 
   def test_weekly_reference_range_is_read_only_and_rejects_incomplete_dates
