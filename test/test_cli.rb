@@ -190,6 +190,22 @@ class ReadingDiaryCLITest < Minitest::Test
     assert_equal 2, call("streak")[1]["longest"]
   end
 
+  def test_terminal_period_preserves_page_deltas_and_does_not_save
+    seed
+    call("read", "book", "2026-11-06", "10", "Nota fictícia anterior")
+    call("read", "book", "2026-11-07", "35", "Nota fictícia no período")
+    call("read", "book", "2026-11-08", "35", "Nota fictícia sem avanço")
+    before = File.binread(@path)
+    entry = File.expand_path("../bin/diario.rb", __dir__)
+    stdout, stderr, status = Open3.capture3(RbConfig.ruby, entry, "period", @path,
+                                           "2026-11-07", "2026-11-08")
+    assert status.success?, stderr
+    output = JSON.parse(stdout)
+    assert_equal({ "2026-11-07" => 25, "2026-11-08" => 0 }, output["daily"])
+    assert_equal([{ "id" => "book", "pages" => 25, "days" => 1 }], output["by_book"])
+    assert_equal before, File.binread(@path)
+  end
+
   def test_goal_report_and_estimate
     seed
     call("goal", "book", "10")

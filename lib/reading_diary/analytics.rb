@@ -112,17 +112,28 @@ module ReadingDiary
   def self.period_report(state, from:, to:)
     validate_range!(from, to)
     raise Error, "periodo exige datas inicial e final" unless from && to
-    days = daily_pages(state, from: from, to: to)
+    daily_totals = Hash.new(0)
     by_book = books(state).map do |book|
-      values = daily_pages_for(book).select { |date, _| date >= from && date <= to }
-      { "id" => book["id"], "pages" => values.values.sum, "days" => values.count { |_, count| count.positive? } }
+      pages = 0
+      active_days = 0
+      daily_pages_for(book).each do |date, count|
+        next if date < from || date > to
+        daily_totals[date] += count
+        pages += count
+        active_days += 1 if count.positive?
+      end
+      { "id" => book["id"], "pages" => pages, "days" => active_days }
     end
+    days = daily_totals.sort.to_h
+    calendar_days = (Date.iso8601(to) - Date.iso8601(from)).to_i + 1
+    total_pages = days.values.sum
     {
-      "from" => from, "to" => to,
-      "days" => (Date.iso8601(to) - Date.iso8601(from)).to_i + 1,
-      "pages" => days.values.sum,
+      "from" => from,
+      "to" => to,
+      "days" => calendar_days,
+      "pages" => total_pages,
       "active_days" => days.count { |_, count| count.positive? },
-      "average_pages_per_calendar_day" => (days.values.sum.to_f / ((Date.iso8601(to) - Date.iso8601(from)).to_i + 1)).round(2),
+      "average_pages_per_calendar_day" => (total_pages.to_f / calendar_days).round(2),
       "by_book" => by_book,
       "daily" => days
     }
