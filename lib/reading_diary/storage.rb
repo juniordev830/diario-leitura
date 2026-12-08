@@ -10,9 +10,12 @@ module ReadingDiary
     MAX_BYTES = 10 * 1024 * 1024
     module_function
 
-    def load(path)
+    def load(path, allow_missing: true)
       check_path!(path)
-      return ReadingDiary.empty unless File.exist?(path)
+      unless File.exist?(path)
+        raise ReadingDiary::Error, "arquivo de origem inexistente" unless allow_missing
+        return ReadingDiary.empty
+      end
       raise ReadingDiary::Error, "arquivo muito grande" if File.size(path) > MAX_BYTES
       data = JSON.parse(File.read(path, encoding: "UTF-8"))
       ReadingDiary.validate!(data)
