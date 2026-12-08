@@ -163,6 +163,27 @@ class ReadingDiaryAnalyticsTest < Minitest::Test
     assert_equal [25, 40], report["by_book"].map { |book| book["pages"] }
   end
 
+  def test_period_report_reuses_daily_totals_and_retains_zero_activity
+    ReadingDiary.add_book(@state, id: "gamma", title: "Livro sem sessões", pages: 40)
+    read("alpha", "2026-11-05", 55)
+    calls = []
+    trace = TracePoint.new(:call) do |event|
+      if event.self.equal?(ReadingDiary) && event.method_id == :daily_pages_for
+        calls << event.binding.local_variable_get(:book).fetch("id")
+      end
+    end
+    report = trace.enable do
+      ReadingDiary.period_report(@state, from: "2026-11-03", to: "2026-11-05")
+    end
+    assert_equal %w[alpha beta gamma], calls
+    assert_equal({ "2026-11-03" => 20, "2026-11-04" => 60, "2026-11-05" => 0 }, report["daily"])
+    assert_equal 80, report["pages"]
+    assert_equal 2, report["active_days"]
+    assert_equal 26.67, report["average_pages_per_calendar_day"]
+    assert_equal [20, 60, 0], report["by_book"].map { |book| book["pages"] }
+    assert_equal [1, 2, 0], report["by_book"].map { |book| book["days"] }
+  end
+
   def test_period_report_requires_both_dates
     assert_raises(ReadingDiary::Error) { ReadingDiary.period_report(@state, from: nil, to: "2026-11-04") }
   end
