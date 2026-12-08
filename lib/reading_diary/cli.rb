@@ -131,7 +131,7 @@ module ReadingDiary
         ReadingDiary.monthly_pages(ReadingDiary::Storage.load(path))
       when "export"
         expect_between!(args, 3, 4, "export FORMATO ESCOPO DESTINO [ID]")
-        state = ReadingDiary::Storage.load(path)
+        state = ReadingDiary::Storage.load(path, allow_missing: false)
         raise ReadingDiary::Error, "destino deve ser diferente da origem" if File.expand_path(path) == File.expand_path(args[2])
         payload = ReadingDiary::Export.export(state, format: args[0], scope: args[1], id: args[3])
         ReadingDiary::Export.write_new_file(args[2], payload)

@@ -243,6 +243,48 @@ class ReadingDiaryCLITest < Minitest::Test
     assert_equal({ "2026-11" => 20 }, call("monthly")[1])
   end
 
+  def test_terminal_export_rejects_missing_source_then_recovers
+    entry = File.expand_path("../bin/diario.rb", __dir__)
+
+    %w[csv json].each do |format|
+      destination = File.join(@directory, "out.#{format}")
+      args = [RbConfig.ruby, entry, "export", @path, format, "books", destination]
+      stdout, stderr, status = Open3.capture3(*args)
+      assert_equal 2, status.exitstatus
+      assert_empty stdout
+      assert_match(/arquivo de origem inexistente/, stderr)
+      refute File.exist?(destination)
+
+      File.binwrite(destination, "destino fictício anterior")
+      stdout, stderr, status = Open3.capture3(*args)
+      assert_equal 2, status.exitstatus
+      assert_empty stdout
+      assert_match(/arquivo de origem inexistente/, stderr)
+      assert_equal "destino fictício anterior".b, File.binread(destination)
+    end
+    refute File.exist?(@path)
+
+    empty = File.join(@directory, "diario-vazio.json")
+    File.write(empty, '{"books":[]}')
+    destination = File.join(@directory, "vazio-exportado.json")
+    stdout, stderr, status = Open3.capture3(RbConfig.ruby, entry, "export", empty,
+                                           "json", "books", destination)
+    assert status.success?, stderr
+    assert_equal destination, JSON.parse(stdout)["exported"]
+    assert_empty JSON.parse(File.read(destination))
+    assert_equal '{"books":[]}', File.read(empty)
+
+    seed
+    original = File.binread(@path)
+    recovered = File.join(@directory, "diario-exportado.json")
+    stdout, stderr, status = Open3.capture3(RbConfig.ruby, entry, "export", @path,
+                                           "json", "books", recovered)
+    assert status.success?, stderr
+    assert_equal recovered, JSON.parse(stdout)["exported"]
+    assert_equal "book", JSON.parse(File.read(recovered)).first["id"]
+    assert_equal original, File.binread(@path)
+  end
+
   def test_export_writes_csv_without_overwriting_state
     seed
     destination = File.join(@directory, "report.csv")
