@@ -31,7 +31,7 @@ module ReadingDiary
         estimate arquivo ID DATA
         notes arquivo TEXTO [ID]
         weekly arquivo [DATA_INICIAL DATA_FINAL]
-        monthly arquivo
+        monthly arquivo [DATA_INICIAL DATA_FINAL]
         export arquivo csv|json books|sessions|daily destino [ID]
         backup arquivo destino.json
     TEXT
@@ -127,8 +127,10 @@ module ReadingDiary
         end
         ReadingDiary.weekly_pages(ReadingDiary::Storage.load(path), from: args[0], to: args[1])
       when "monthly"
-        expect!(args, 0, "monthly")
-        ReadingDiary.monthly_pages(ReadingDiary::Storage.load(path))
+        unless [0, 2].include?(args.length)
+          raise ReadingDiary::Error, "Uso: monthly [DATA_INICIAL DATA_FINAL]"
+        end
+        ReadingDiary.monthly_pages(ReadingDiary::Storage.load(path), from: args[0], to: args[1])
       when "export"
         expect_between!(args, 3, 4, "export FORMATO ESCOPO DESTINO [ID]")
         state = ReadingDiary::Storage.load(path, allow_missing: false)
