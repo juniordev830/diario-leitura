@@ -113,6 +113,30 @@ class ReadingDiaryCLITest < Minitest::Test
     assert_equal original, File.binread(@path)
   end
 
+  def test_monthly_accepts_inclusive_dates_and_counts_page_deltas_across_a_year
+    seed
+    call("read", "book", "2025-12-29", "10", "Antes")
+    call("read", "book", "2025-12-31", "25", "Fim do ano")
+    call("read", "book", "2026-01-01", "40", "Início do ano")
+    call("read", "book", "2026-01-02", "60", "Depois")
+    original = File.binread(@path)
+    entry = File.expand_path("../bin/diario.rb", __dir__)
+
+    output, error, status = Open3.capture3(RbConfig.ruby, entry, "monthly", @path, "2025-12-31", "2026-01-01")
+    assert status.success?, error
+    assert_empty error
+    assert_equal({ "2025-12" => 15, "2026-01" => 15 }, JSON.parse(output))
+    assert_equal [0, { "2025-12" => 25, "2026-01" => 35 }, ""], call("monthly")
+    assert_equal [0, {}, ""], call("monthly", "2025-12-01", "2025-12-02")
+    [%w[2026-01-01], %w[2026-02-30 2026-03-01], %w[2026-01-02 2026-01-01]].each do |range|
+      code, report, failure = call("monthly", *range)
+      assert_equal 2, code
+      assert_nil report
+      assert_match(/Erro:/, failure)
+    end
+    assert_equal original, File.binread(@path)
+  end
+
   def test_rename_changes_title
     seed
     code, book, = call("rename", "book", "Novo")

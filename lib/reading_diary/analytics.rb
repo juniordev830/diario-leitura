@@ -204,8 +204,8 @@ module ReadingDiary
     end.sort.to_h
   end
 
-  def self.monthly_pages(state)
-    daily_pages(state).each_with_object(Hash.new(0)) do |(date, pages), months|
+  def self.monthly_pages(state, from: nil, to: nil)
+    daily_pages(state, from: from, to: to).each_with_object(Hash.new(0)) do |(date, pages), months|
       months[date[0, 7]] += pages
     end.sort.to_h
   end
