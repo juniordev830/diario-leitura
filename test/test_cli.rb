@@ -98,6 +98,27 @@ class ReadingDiaryCLITest < Minitest::Test
     assert_equal before, File.binread(@path)
   end
 
+  def test_streak_range_counts_only_active_days_in_the_inclusive_period
+    seed
+    call("read", "book", "2026-11-01", "10", "Nota sintética")
+    call("read", "book", "2026-11-02", "20", "")
+    call("read", "book", "2026-11-04", "35", "")
+    call("read", "book", "2026-11-05", "35", "")
+    before = File.binread(@path)
+    assert_equal [0, { "longest" => 2, "last" => 1, "ended_on" => "2026-11-04" }, ""], call("streak")
+    assert_equal [0, { "longest" => 1, "last" => 1, "ended_on" => "2026-11-04" }, ""],
+                 call("streak", "2026-11-02", "2026-11-04")
+    assert_equal [0, { "longest" => 0, "last" => 0, "ended_on" => nil }, ""],
+                 call("streak", "2026-11-05", "2026-11-05")
+    [["2026-11-02"], ["2026-11-05", "2026-11-02"], ["2026-02-30", "2026-11-05"]].each do |dates|
+      code, result, error = call("streak", *dates)
+      assert_equal 2, code
+      assert_nil result
+      assert_match(/Erro:/, error)
+    end
+    assert_equal before, File.binread(@path)
+  end
+
   def test_weekly_reference_range_is_read_only_and_rejects_incomplete_dates
     assert_equal [0, {}, ""], call("weekly")
     refute File.exist?(@path)
