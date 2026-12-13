@@ -21,6 +21,7 @@ ruby bin/diario.rb read leitura.json livro-1 2026-11-09 50 "Segundo capitulo"
 ruby bin/diario.rb summary leitura.json
 ruby bin/diario.rb stats leitura.json
 ruby bin/diario.rb book leitura.json livro-1
+ruby bin/diario.rb book leitura.json livro-1 --as-of 2026-11-08
 ```
 
 Cada sessão registra a **página acumulada** alcançada, não a quantidade de páginas da sessão. O relatório calcula a diferença em relação à sessão anterior, evitando contar páginas duas vezes.
@@ -62,6 +63,11 @@ ruby bin/diario.rb monthly leitura.json 2026-10-15 2026-11-10
 ```
 
 O sistema oferece totais de páginas, livros iniciados/concluídos, dias ativos, sequência de dias com leitura, histórico por livro, progresso percentual e média de páginas por dia ativo. A estimativa de conclusão usa a meta diária configurada ou a média dos últimos 30 dias; sem atividade recente, retorna uma previsão indisponível em vez de inventar uma data. O progresso é calculado até a data informada em `estimate`, sem contar sessões posteriores. A meta usada é a configurada atualmente; o diário não registra alterações históricas de meta.
+
+Use `book arquivo ID --as-of AAAA-MM-DD` para consultar o progresso até
+a data indicada, inclusive. O relatório ignora sessões posteriores e mostra
+o título, as etiquetas e a meta atuais, pois o diário não guarda o histórico
+desses campos. Sem a opção, `book` usa todas as sessões.
 
 O comando `streak` mede a maior e a última sequência de dias com páginas
 lidas. Com duas datas, calcula essas sequências apenas dentro do
