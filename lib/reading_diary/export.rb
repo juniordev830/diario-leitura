@@ -37,8 +37,8 @@ module ReadingDiary
       csv(rows, columns: %w[id title status pages current_page percent sessions goal tags])
     end
 
-    def sessions_csv(state, id: nil)
-      csv(ReadingDiary.history(state, id: id),
+    def sessions_csv(state, id: nil, from: nil, to: nil)
+      csv(ReadingDiary.history(state, id: id, from: from, to: to),
           columns: %w[book_id date page pages_read note])
     end
 
@@ -58,8 +58,8 @@ module ReadingDiary
                raise ReadingDiary::Error, "filtros nao suportados para livros" if id || from || to
                format == "csv" ? books_csv(state) : ReadingDiary.book_reports(state)
              when "sessions"
-               raise ReadingDiary::Error, "filtro de datas nao suportado para sessoes CSV" if format == "csv" && (from || to)
-               format == "csv" ? sessions_csv(state, id: id) : ReadingDiary.history(state, id: id, from: from, to: to)
+               format == "csv" ? sessions_csv(state, id: id, from: from, to: to) :
+                 ReadingDiary.history(state, id: id, from: from, to: to)
              when "daily"
                raise ReadingDiary::Error, "filtro de livro nao suportado para dias" if id
                format == "csv" ? daily_csv(state, from: from, to: to) : ReadingDiary.daily_pages(state, from: from, to: to)

@@ -5,6 +5,7 @@ require "tmpdir"
 require "fileutils"
 require "stringio"
 require "json"
+require "csv"
 require "open3"
 require "rbconfig"
 require_relative "../lib/reading_diary/cli"
@@ -328,6 +329,45 @@ class ReadingDiaryCLITest < Minitest::Test
     assert_equal recovered, JSON.parse(stdout)["exported"]
     assert_equal "book", JSON.parse(File.read(recovered)).first["id"]
     assert_equal original, File.binread(@path)
+  end
+
+  def test_terminal_export_filters_inclusive_dates_and_preserves_page_deltas
+    seed
+    call("add", "outro", "Outro livro", "100")
+    call("read", "book", "2026-11-01", "20", "Antes")
+    call("read", "book", "2026-11-02", "50", "No começo")
+    call("read", "book", "2026-11-03", "60", "No fim")
+    call("read", "book", "2026-11-04", "80", "Depois")
+    call("read", "outro", "2026-11-02", "12", "Outro")
+    before = File.binread(@path)
+    entry = File.expand_path("../bin/diario.rb", __dir__)
+    csv = File.join(@directory, "sessao.csv")
+    _stdout, stderr, status = Open3.capture3(RbConfig.ruby, entry, "export", @path,
+                                           "csv", "sessions", csv, "book",
+                                           "--from", "2026-11-02", "--to", "2026-11-03")
+    assert status.success?, stderr
+    assert_equal [["book", "2026-11-02", "30"], ["book", "2026-11-03", "10"]],
+                 CSV.read(csv, headers: true).map { |row| row.values_at("book_id", "date", "pages_read") }
+    json = File.join(@directory, "dias.json")
+    assert_equal 0, call("export", "json", "daily", json, "--to", "2026-11-02")[0]
+    assert_equal({ "2026-11-01" => 20, "2026-11-02" => 42 }, JSON.parse(File.read(json)))
+    assert_equal before, File.binread(@path)
+  end
+
+  def test_export_rejects_invalid_range_options_without_creating_file
+    seed
+    destination = File.join(@directory, "report.csv")
+    before = File.binread(@path)
+    [["--from"], ["--to", "2026-02-30"], ["--from", "2026-11-03", "--to", "2026-11-02"],
+     ["--to", "2026-11-02", "--to", "2026-11-03"], ["--unknown", "2026-11-02"]].each do |flags|
+      code, output, = call("export", "csv", "sessions", destination, *flags)
+      assert_equal 2, code, flags.inspect
+      assert_nil output
+      refute File.exist?(destination)
+    end
+    assert_equal 2, call("export", "csv", "books", destination, "--from", "2026-11-03")[0]
+    refute File.exist?(destination)
+    assert_equal before, File.binread(@path)
   end
 
   def test_export_writes_csv_without_overwriting_state
