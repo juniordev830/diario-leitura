@@ -26,7 +26,7 @@ module ReadingDiary
         book arquivo ID
         history arquivo [ID]
         period arquivo DATA_INICIAL DATA_FINAL
-        streak arquivo
+        streak arquivo [DATA_INICIAL DATA_FINAL]
         goal-report arquivo ID DATA
         estimate arquivo ID DATA
         notes arquivo TEXTO [ID]
@@ -110,8 +110,11 @@ module ReadingDiary
         expect!(args, 2, "period DATA_INICIAL DATA_FINAL")
         ReadingDiary.period_report(ReadingDiary::Storage.load(path), from: args[0], to: args[1])
       when "streak"
-        expect!(args, 0, "streak")
-        ReadingDiary.reading_streak(ReadingDiary.daily_pages(ReadingDiary::Storage.load(path)))
+        unless [0, 2].include?(args.length)
+          raise ReadingDiary::Error, "Uso: streak [DATA_INICIAL DATA_FINAL]"
+        end
+        pages = ReadingDiary.daily_pages(ReadingDiary::Storage.load(path), from: args[0], to: args[1])
+        ReadingDiary.reading_streak(pages)
       when "goal-report"
         expect!(args, 2, "goal-report ID DATA")
         ReadingDiary.goal_report(ReadingDiary::Storage.load(path), id: args[0], on: args[1])
