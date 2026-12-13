@@ -117,7 +117,7 @@ class ReadingDiaryExportTest < Minitest::Test
 
   def test_export_rejects_unsupported_filters
     assert_raises(ReadingDiary::Error) do
-      ReadingDiary::Export.export(@state, format: "csv", scope: "sessions", from: "2026-11-01")
+      ReadingDiary::Export.export(@state, format: "csv", scope: "books", from: "2026-11-01")
     end
     assert_raises(ReadingDiary::Error) do
       ReadingDiary::Export.export(@state, format: "csv", scope: "daily", id: "book")

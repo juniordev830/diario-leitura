@@ -84,6 +84,15 @@ ruby bin/diario.rb export leitura.json json daily dias.json
 ruby bin/diario.rb backup leitura.json leitura-backup.json
 ```
 
+Para exportar apenas um período de sessões ou de totais diários, use
+`--from AAAA-MM-DD` e/ou `--to AAAA-MM-DD` em CSV ou JSON. As datas são
+inclusivas, a página alcançada antes do recorte continua sendo usada para
+calcular a diferença, e o ID opcional de livro continua disponível em `sessions`.
+
+```bash
+ruby bin/diario.rb export leitura.json csv sessions novembro.csv livro-1 --from 2026-11-01 --to 2026-11-30
+```
+
 A exportação CSV inclui cabeçalhos e escapa texto que poderia ser interpretado como fórmula por planilhas. Arquivos de exportação e backup **nunca sobrescrevem** destinos existentes. Não utilize o mesmo caminho para origem e destino.
 
 ### Persistência e segurança

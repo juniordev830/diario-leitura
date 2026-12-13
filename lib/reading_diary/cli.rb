@@ -9,6 +9,8 @@ module ReadingDiary
 
     SEARCH_USAGE = "search TEXTO [--tag ETIQUETA] [--status unread|reading|finished]"
     SEARCH_FLAGS = { "--tag" => :tag, "--status" => :status }.freeze
+    EXPORT_USAGE = "export FORMATO ESCOPO DESTINO [ID] [--from DATA] [--to DATA]"
+    EXPORT_DATE_FLAGS = { "--from" => :from, "--to" => :to }.freeze
 
     HELP = <<~TEXT
       Uso: ruby bin/diario.rb COMANDO arquivo.json [argumentos]
@@ -32,7 +34,7 @@ module ReadingDiary
         notes arquivo TEXTO [ID]
         weekly arquivo [DATA_INICIAL DATA_FINAL]
         monthly arquivo [DATA_INICIAL DATA_FINAL]
-        export arquivo csv|json books|sessions|daily destino [ID]
+        export arquivo csv|json books|sessions|daily destino [ID] [--from DATA] [--to DATA]
         backup arquivo destino.json
     TEXT
 
@@ -135,12 +137,22 @@ module ReadingDiary
         end
         ReadingDiary.monthly_pages(ReadingDiary::Storage.load(path), from: args[0], to: args[1])
       when "export"
-        expect_between!(args, 3, 4, "export FORMATO ESCOPO DESTINO [ID]")
+        format, scope, destination, *flags = args
+        raise ReadingDiary::Error, "Uso: #{EXPORT_USAGE}" unless destination
+
+        id = flags.shift if flags.first && !flags.first.start_with?("--")
+        filters = {}
+        flags.each_slice(2) do |name, value|
+          key = EXPORT_DATE_FLAGS[name]
+          raise ReadingDiary::Error, "Uso: #{EXPORT_USAGE}" unless key && value && !filters.key?(key)
+
+          filters[key] = value
+        end
         state = ReadingDiary::Storage.load(path, allow_missing: false)
-        raise ReadingDiary::Error, "destino deve ser diferente da origem" if File.expand_path(path) == File.expand_path(args[2])
-        payload = ReadingDiary::Export.export(state, format: args[0], scope: args[1], id: args[3])
-        ReadingDiary::Export.write_new_file(args[2], payload)
-        { "exported" => args[2], "bytes" => payload.bytesize }
+        raise ReadingDiary::Error, "destino deve ser diferente da origem" if File.expand_path(path) == File.expand_path(destination)
+        payload = ReadingDiary::Export.export(state, format: format, scope: scope, id: id, **filters)
+        ReadingDiary::Export.write_new_file(destination, payload)
+        { "exported" => destination, "bytes" => payload.bytesize }
       when "backup"
         expect!(args, 1, "backup DESTINO")
         raise ReadingDiary::Error, "destino deve ser diferente da origem" if File.expand_path(path) == File.expand_path(args[0])
