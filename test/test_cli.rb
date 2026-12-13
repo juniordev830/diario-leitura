@@ -221,6 +221,49 @@ class ReadingDiaryCLITest < Minitest::Test
     assert_equal 0, report["remaining_pages"]
   end
 
+  def test_book_report_as_of_counts_only_sessions_through_the_date
+    seed
+    call("read", "book", "2026-11-07", "10", "Antes")
+    call("read", "book", "2026-11-08", "20", "No dia")
+    call("read", "book", "2026-11-08", "30", "Mesmo dia")
+    call("read", "book", "2026-11-09", "30", "Sem avanço")
+    call("read", "book", "2026-11-10", "100", "Fim")
+    call("tag", "book", "ruby")
+    call("goal", "book", "20")
+    call("rename", "book", "Título atual")
+    bytes_before = File.binread(@path)
+    current = call("book", "book")[1]
+
+    code, report, error = call("book", "book", "--as-of", "2026-11-09")
+    assert_equal 0, code, error
+    assert_equal current.merge(
+      "read_pages" => 30, "remaining_pages" => 70, "completion_percent" => 30.0,
+      "sessions" => 4, "active_days" => 2, "average_pages_per_active_day" => 15.0,
+      "last_read" => "2026-11-09", "status" => "reading"
+    ), report
+    assert_equal ["Título atual", ["ruby"], 20], report.values_at("title", "tags", "goal_pages_per_day")
+
+    code, before, error = call("book", "book", "--as-of", "2026-11-06")
+    assert_equal 0, code, error
+    assert_equal [0, 0, 0, nil, "unread"], before.values_at("read_pages", "sessions", "active_days", "last_read", "status")
+    assert_equal current, call("book", "book", "--as-of", "2026-11-10")[1]
+    assert_equal current, call("book", "book")[1]
+    assert_equal bytes_before, File.binread(@path)
+  end
+
+  def test_book_report_as_of_rejects_invalid_arguments
+    seed
+    [
+      ["--as-of"], ["--date", "2026-11-08"], ["--as-of", "2026-02-30"],
+      ["--as-of", "2026-11-08", "--as-of", "2026-11-08"]
+    ].each do |args|
+      code, result, error = call("book", "book", *args)
+      assert_equal 2, code
+      assert_nil result
+      assert_match(/Erro:/, error)
+    end
+  end
+
   def test_history_contains_deltas
     seed
     call("read", "book", "2026-11-07", "10", "A")

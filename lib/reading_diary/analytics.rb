@@ -40,8 +40,14 @@ module ReadingDiary
     true
   end
 
-  def self.book_report(state, id:)
+  def self.book_report(state, id:, as_of: nil)
+    validate_range!(nil, as_of)
     book = find_book(state, id)
+    if as_of
+      sessions = book.fetch("sessions").take_while { |session| session.fetch("date") <= as_of }
+      page = sessions.last&.fetch("page") || 0
+      book = book.merge("sessions" => sessions, "current_page" => page)
+    end
     report_for_book(book, daily_pages_for(book))
   end
 

@@ -25,7 +25,7 @@ module ReadingDiary
         undo arquivo ID
         remove arquivo ID CONFIRM
         stats arquivo
-        book arquivo ID
+        book arquivo ID [--as-of AAAA-MM-DD]
         history arquivo [ID]
         period arquivo DATA_INICIAL DATA_FINAL
         streak arquivo [DATA_INICIAL DATA_FINAL]
@@ -103,8 +103,10 @@ module ReadingDiary
         expect!(args, 0, "stats")
         ReadingDiary.overview(ReadingDiary::Storage.load(path))
       when "book"
-        expect!(args, 1, "book ID")
-        ReadingDiary.book_report(ReadingDiary::Storage.load(path), id: args[0])
+        unless args.length == 1 || (args.length == 3 && args[1] == "--as-of")
+          raise ReadingDiary::Error, "Uso: book ID [--as-of AAAA-MM-DD]"
+        end
+        ReadingDiary.book_report(ReadingDiary::Storage.load(path), id: args[0], as_of: args[2])
       when "history"
         expect_between!(args, 0, 1, "history [ID]")
         ReadingDiary.history(ReadingDiary::Storage.load(path), id: args[0])
