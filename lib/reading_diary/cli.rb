@@ -9,7 +9,7 @@ module ReadingDiary
 
     SEARCH_USAGE = "search TEXTO [--tag ETIQUETA] [--status unread|reading|finished]"
     SEARCH_FLAGS = { "--tag" => :tag, "--status" => :status }.freeze
-    EXPORT_USAGE = "export FORMATO ESCOPO DESTINO [ID] [--from DATA] [--to DATA]"
+    EXPORT_USAGE = "export FORMATO ESCOPO DESTINO [ID] [--from DATA] [--to DATA] [--no-notes]"
     EXPORT_DATE_FLAGS = { "--from" => :from, "--to" => :to }.freeze
 
     HELP = <<~TEXT
@@ -34,7 +34,7 @@ module ReadingDiary
         notes arquivo TEXTO [ID]
         weekly arquivo [DATA_INICIAL DATA_FINAL]
         monthly arquivo [DATA_INICIAL DATA_FINAL]
-        export arquivo csv|json books|sessions|daily destino [ID] [--from DATA] [--to DATA]
+        export arquivo csv|json books|sessions|daily destino [ID] [--from DATA] [--to DATA] [--no-notes]
         backup arquivo destino.json
     TEXT
 
@@ -143,16 +143,27 @@ module ReadingDiary
         raise ReadingDiary::Error, "Uso: #{EXPORT_USAGE}" unless destination
 
         id = flags.shift if flags.first && !flags.first.start_with?("--")
+        no_notes = false
         filters = {}
-        flags.each_slice(2) do |name, value|
+        until flags.empty?
+          name = flags.shift
+          if name == "--no-notes"
+            if no_notes || scope != "sessions"
+              raise ReadingDiary::Error, "--no-notes só pode ser informado uma vez e exige sessions"
+            end
+            no_notes = true
+            next
+          end
+
           key = EXPORT_DATE_FLAGS[name]
+          value = flags.shift
           raise ReadingDiary::Error, "Uso: #{EXPORT_USAGE}" unless key && value && !filters.key?(key)
 
           filters[key] = value
         end
         state = ReadingDiary::Storage.load(path, allow_missing: false)
         raise ReadingDiary::Error, "destino deve ser diferente da origem" if File.expand_path(path) == File.expand_path(destination)
-        payload = ReadingDiary::Export.export(state, format: format, scope: scope, id: id, **filters)
+        payload = ReadingDiary::Export.export(state, format: format, scope: scope, id: id, include_notes: !no_notes, **filters)
         ReadingDiary::Export.write_new_file(destination, payload)
         { "exported" => destination, "bytes" => payload.bytesize }
       when "backup"
