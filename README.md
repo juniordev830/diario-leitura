@@ -42,6 +42,12 @@ ruby bin/diario.rb notes leitura.json "capitulo"
 ruby bin/diario.rb undo leitura.json livro-1
 ```
 
+Para consultar o histórico no terminal sem criar um arquivo exportado, use
+`ruby bin/diario.rb history leitura.json livro-1 --from 2026-11-01 --to 2026-11-30`.
+O ID e cada limite são opcionais; as datas são inclusivas. As páginas lidas
+em cada sessão descontam a posição anterior, inclusive quando ela está
+fora do período consultado.
+
 - Identificadores: 1 a 50 caracteres minúsculos, números e hífens.
 - Títulos: 1 a 200 caracteres; livros: 1 a 100.000 páginas.
 - Datas: ISO 8601 estrito (`AAAA-MM-DD`); sessões não podem retroceder na data ou página.

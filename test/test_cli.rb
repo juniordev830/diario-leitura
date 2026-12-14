@@ -514,4 +514,32 @@ class ReadingDiaryCLITest < Minitest::Test
     assert_equal before, File.binread(@path)
   end
 
+  def test_history_date_options_keep_true_page_deltas_and_do_not_write
+    seed
+    assert_equal 0, call("read", "book", "2027-01-01", "7", "Fora").first
+    assert_equal 0, call("read", "book", "2027-01-02", "12", "Dentro").first
+    assert_equal 0, call("read", "book", "2027-01-03", "18", "Fim").first
+    before = File.binread(@path)
+    stdout, stderr, status = Open3.capture3(RbConfig.ruby, "bin/diario.rb", "history", @path,
+      "book", "--from", "2027-01-02", "--to", "2027-01-03")
+    assert status.success?, stderr
+    entries = JSON.parse(stdout)
+    assert_equal ["2027-01-02", "2027-01-03"], entries.map { |entry| entry.fetch("date") }
+    assert_equal [5, 6], entries.map { |entry| entry.fetch("pages_read") }
+    assert_equal 2, call("history", "--to", "2027-01-02")[1].size
+    assert_equal 3, call("history", "book")[1].size
+    assert_equal [], call("history", "--from", "2027-01-04")[1]
+    [
+      ["--from"], ["--from", "--to", "2027-01-03"],
+      ["--from", "2027-01-01", "--from", "2027-01-02"],
+      ["--from", "2027-01-03", "--to", "2027-01-02"]
+    ].each do |flags|
+      code, output, error = call("history", *flags)
+      assert_equal 2, code
+      assert_nil output
+      refute_empty error
+    end
+    assert_equal before, File.binread(@path)
+  end
+
 end
