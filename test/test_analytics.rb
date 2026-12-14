@@ -231,6 +231,21 @@ class ReadingDiaryAnalyticsTest < Minitest::Test
     assert_equal "2026-11-29", estimate["date"]
   end
 
+  def test_estimate_rounds_exact_fractional_daily_pace_without_extra_day
+    ReadingDiary.add_book(@state, id: "exact", title: "Livro fictício", pages: 22)
+    read("exact", "2026-11-04", 11)
+    exact = ReadingDiary.estimate_finish(@state, id: "exact", on: "2026-11-04")
+    assert_equal "recent_30_days", exact["method"]
+    assert_equal 30, exact["days"]
+    assert_equal "2026-12-04", exact["date"]
+
+    ReadingDiary.add_book(@state, id: "partial", title: "Outro livro fictício", pages: 23)
+    read("partial", "2026-11-04", 11)
+    partial = ReadingDiary.estimate_finish(@state, id: "partial", on: "2026-11-04")
+    assert_equal 33, partial["days"]
+    assert_equal "2026-12-07", partial["date"]
+  end
+
   def test_estimate_on_past_date_uses_all_progress_on_that_day_but_not_later_sessions
     pace = ReadingDiary.estimate_finish(@state, id: "alpha", on: "2026-11-02")
     assert_equal "recent_30_days", pace["method"]

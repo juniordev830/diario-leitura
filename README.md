@@ -62,7 +62,7 @@ ruby bin/diario.rb monthly leitura.json
 ruby bin/diario.rb monthly leitura.json 2026-10-15 2026-11-10
 ```
 
-O sistema oferece totais de páginas, livros iniciados/concluídos, dias ativos, sequência de dias com leitura, histórico por livro, progresso percentual e média de páginas por dia ativo. A estimativa de conclusão usa a meta diária configurada ou a média dos últimos 30 dias; sem atividade recente, retorna uma previsão indisponível em vez de inventar uma data. O progresso é calculado até a data informada em `estimate`, sem contar sessões posteriores. A meta usada é a configurada atualmente; o diário não registra alterações históricas de meta.
+O sistema oferece totais de páginas, livros iniciados/concluídos, dias ativos, sequência de dias com leitura, histórico por livro, progresso percentual e média de páginas por dia ativo. A estimativa de conclusão usa a meta diária configurada ou a média dos últimos 30 dias, arredondando apenas frações de dia para cima; sem atividade recente, retorna uma previsão indisponível em vez de inventar uma data. O progresso é calculado até a data informada em `estimate`, sem contar sessões posteriores. A meta usada é a configurada atualmente; o diário não registra alterações históricas de meta.
 
 Use `book arquivo ID --as-of AAAA-MM-DD` para consultar o progresso até
 a data indicada, inclusive. O relatório ignora sessões posteriores e mostra

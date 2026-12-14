@@ -175,14 +175,15 @@ module ReadingDiary
     return { "id" => id, "days" => 0, "date" => on, "method" => "finished" } if remaining.zero?
     goal = book["goal"]
     if goal
-      days = (remaining.to_f / goal).ceil
+      days = (remaining + goal - 1).div(goal)
       return { "id" => id, "days" => days, "date" => (Date.iso8601(on) + days).iso8601, "method" => "goal" }
     end
     recent_start = (Date.iso8601(on) - 29).iso8601
     recent = daily_pages_for(book).select { |date, _| date >= recent_start && date <= on }
-    pace = recent.values.sum / 30.0
-    return { "id" => id, "days" => nil, "date" => nil, "method" => "insufficient_activity" } if pace.zero?
-    days = (remaining / pace).ceil
+    recent_pages = recent.values.sum
+    return { "id" => id, "days" => nil, "date" => nil, "method" => "insufficient_activity" } if recent_pages.zero?
+    # Exact ceiling of remaining / (recent_pages / 30), without float roundoff.
+    days = (remaining * 30 + recent_pages - 1).div(recent_pages)
     { "id" => id, "days" => days, "date" => (Date.iso8601(on) + days).iso8601, "method" => "recent_30_days" }
   end
 
