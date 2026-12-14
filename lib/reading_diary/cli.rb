@@ -10,7 +10,7 @@ module ReadingDiary
     SEARCH_USAGE = "search TEXTO [--tag ETIQUETA] [--status unread|reading|finished]"
     SEARCH_FLAGS = { "--tag" => :tag, "--status" => :status }.freeze
     EXPORT_USAGE = "export FORMATO ESCOPO DESTINO [ID] [--from DATA] [--to DATA] [--no-notes]"
-    EXPORT_DATE_FLAGS = { "--from" => :from, "--to" => :to }.freeze
+    DATE_FLAGS = { "--from" => :from, "--to" => :to }.freeze
 
     HELP = <<~TEXT
       Uso: ruby bin/diario.rb COMANDO arquivo.json [argumentos]
@@ -26,7 +26,7 @@ module ReadingDiary
         remove arquivo ID CONFIRM
         stats arquivo
         book arquivo ID [--as-of AAAA-MM-DD]
-        history arquivo [ID]
+        history arquivo [ID] [--from DATA] [--to DATA]
         period arquivo DATA_INICIAL DATA_FINAL
         streak arquivo [DATA_INICIAL DATA_FINAL]
         goal-report arquivo ID DATA
@@ -108,8 +108,17 @@ module ReadingDiary
         end
         ReadingDiary.book_report(ReadingDiary::Storage.load(path), id: args[0], as_of: args[2])
       when "history"
-        expect_between!(args, 0, 1, "history [ID]")
-        ReadingDiary.history(ReadingDiary::Storage.load(path), id: args[0])
+        flags = args.dup
+        id = flags.shift if flags.first && !DATE_FLAGS.key?(flags.first)
+        filters = {}
+        flags.each_slice(2) do |name, value|
+          key = DATE_FLAGS[name]
+          unless key && value && !value.start_with?("--") && !filters.key?(key)
+            raise ReadingDiary::Error, "Uso: history [ID] [--from DATA] [--to DATA]"
+          end
+          filters[key] = value
+        end
+        ReadingDiary.history(ReadingDiary::Storage.load(path), id: id, **filters)
       when "period"
         expect!(args, 2, "period DATA_INICIAL DATA_FINAL")
         ReadingDiary.period_report(ReadingDiary::Storage.load(path), from: args[0], to: args[1])
@@ -155,7 +164,7 @@ module ReadingDiary
             next
           end
 
-          key = EXPORT_DATE_FLAGS[name]
+          key = DATE_FLAGS[name]
           value = flags.shift
           raise ReadingDiary::Error, "Uso: #{EXPORT_USAGE}" unless key && value && !filters.key?(key)
 
