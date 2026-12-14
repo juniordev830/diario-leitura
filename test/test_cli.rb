@@ -488,4 +488,30 @@ class ReadingDiaryCLITest < Minitest::Test
     assert_equal 2, code
     assert_match(/Uso:/, error)
   end
+  def test_export_without_notes_keeps_metrics_and_does_not_edit_the_diary
+    seed
+    assert_equal 0, call("read", "book", "2027-01-02", "12", "Nota fictícia privada").first
+    before = File.binread(@path)
+    rows = nil
+    %w[csv json].each do |format|
+      destination = File.join(@directory, "sem-notas.#{format}")
+      stdout, stderr, status = Open3.capture3(RbConfig.ruby, "bin/diario.rb", "export", @path,
+        format, "sessions", destination, "book", "--no-notes", "--from", "2027-01-02")
+      assert status.success?, "#{stdout} #{stderr}"
+      content = File.read(destination, encoding: "UTF-8")
+      refute_includes content, "Nota fictícia privada"
+      rows = format == "json" ? JSON.parse(content) : CSV.parse(content, headers: true).map(&:to_h)
+      assert_equal %w[book_id date page pages_read], rows.first.keys
+      assert_equal "12", rows.first.fetch("pages_read").to_s
+    end
+    destination = File.join(@directory, "bad.json")
+    assert_equal 2, call("export", "json", "books", destination, "--no-notes").first
+    refute File.exist?(destination)
+    assert_equal 2, call("export", "json", "sessions", destination, "--no-notes", "--no-notes").first
+    refute File.exist?(destination)
+    assert_equal 2, call("export", "json", "sessions", destination, "--from", "--no-notes", "2027-01-02").first
+    refute File.exist?(destination)
+    assert_equal before, File.binread(@path)
+  end
+
 end

@@ -95,6 +95,11 @@ Para exportar apenas um período de sessões ou de totais diários, use
 inclusivas, a página alcançada antes do recorte continua sendo usada para
 calcular a diferença, e o ID opcional de livro continua disponível em `sessions`.
 
+Para compartilhar sessões sem o texto das anotações, adicione `--no-notes`
+ao exportar `sessions` em CSV ou JSON. A coluna ou chave `note` é omitida;
+as datas, IDs e páginas permanecem. A opção aceita os mesmos filtros por
+livro e período e não altera o diário original.
+
 ```bash
 ruby bin/diario.rb export leitura.json csv sessions novembro.csv livro-1 --from 2026-11-01 --to 2026-11-30
 ```

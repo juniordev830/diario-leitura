@@ -37,9 +37,10 @@ module ReadingDiary
       csv(rows, columns: %w[id title status pages current_page percent sessions goal tags])
     end
 
-    def sessions_csv(state, id: nil, from: nil, to: nil)
-      csv(ReadingDiary.history(state, id: id, from: from, to: to),
-          columns: %w[book_id date page pages_read note])
+    def sessions_csv(state, id: nil, from: nil, to: nil, include_notes: true)
+      columns = %w[book_id date page pages_read]
+      columns << "note" if include_notes
+      csv(ReadingDiary.history(state, id: id, from: from, to: to), columns: columns)
     end
 
     def daily_csv(state, from: nil, to: nil)
@@ -49,17 +50,22 @@ module ReadingDiary
       csv(rows, columns: %w[date pages])
     end
 
-    def export(state, format:, scope:, id: nil, from: nil, to: nil)
+    def export(state, format:, scope:, id: nil, from: nil, to: nil, include_notes: true)
       ReadingDiary.validate!(state)
       raise ReadingDiary::Error, "formato invalido" unless %w[csv json].include?(format)
       raise ReadingDiary::Error, "escopo invalido" unless %w[books sessions daily].include?(scope)
+      raise ReadingDiary::Error, "omitir notas exige sessions" if !include_notes && scope != "sessions"
       data = case scope
              when "books"
                raise ReadingDiary::Error, "filtros nao suportados para livros" if id || from || to
                format == "csv" ? books_csv(state) : ReadingDiary.book_reports(state)
              when "sessions"
-               format == "csv" ? sessions_csv(state, id: id, from: from, to: to) :
-                 ReadingDiary.history(state, id: id, from: from, to: to)
+               if format == "csv"
+                 sessions_csv(state, id: id, from: from, to: to, include_notes: include_notes)
+               else
+                 rows = ReadingDiary.history(state, id: id, from: from, to: to)
+                 include_notes ? rows : rows.map { |row| row.reject { |key, _value| key == "note" } }
+               end
              when "daily"
                raise ReadingDiary::Error, "filtro de livro nao suportado para dias" if id
                format == "csv" ? daily_csv(state, from: from, to: to) : ReadingDiary.daily_pages(state, from: from, to: to)
