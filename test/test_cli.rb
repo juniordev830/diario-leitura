@@ -33,6 +33,27 @@ class ReadingDiaryCLITest < Minitest::Test
     assert_equal "book", book["id"]
   end
 
+  def test_notes_filters_inclusive_dates_with_original_session_index
+    seed
+    assert_equal 0, call("read", "book", "2026-11-07", "10", "Tema antigo")[0]
+    assert_equal 0, call("read", "book", "2026-11-08", "20", "Tema no limite")[0]
+    assert_equal 0, call("read", "book", "2026-11-09", "30", "Outro assunto")[0]
+    original = File.binread(@path)
+    cli = File.expand_path("../bin/diario.rb", __dir__)
+    out, err, status = Open3.capture3(RbConfig.ruby, cli, "notes", @path, "tema", "book",
+                                      "--from", "2026-11-08", "--to", "2026-11-08")
+    assert status.success?, err
+    assert_equal [["2026-11-08", 1]], JSON.parse(out).map { |item| item.values_at("date", "session_index") }
+    assert_equal [0, 1], call("notes", "tema")[1].map { |item| item["session_index"] }
+    assert_equal [1], call("notes", "tema", "--from", "2026-11-08")[1].map { |item| item["session_index"] }
+    for args in [["--to"], ["--to", "2026-02-30"],
+                 ["--from", "2026-11-09", "--to", "2026-11-08"],
+                 ["--from", "2026-11-08", "--from", "2026-11-07"]]
+      assert_equal 2, call("notes", "tema", *args)[0]
+    end
+    assert_equal original, File.binread(@path)
+  end
+
   def test_help_displays_available_commands
     out = StringIO.new
     assert_equal 0, ReadingDiary::CLI.run(["help"], out: out)

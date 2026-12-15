@@ -31,7 +31,7 @@ module ReadingDiary
         streak arquivo [DATA_INICIAL DATA_FINAL]
         goal-report arquivo ID DATA
         estimate arquivo ID DATA
-        notes arquivo TEXTO [ID]
+        notes arquivo TEXTO [ID] [--from DATA] [--to DATA]
         weekly arquivo [DATA_INICIAL DATA_FINAL]
         monthly arquivo [DATA_INICIAL DATA_FINAL]
         export arquivo csv|json books|sessions|daily destino [ID] [--from DATA] [--to DATA] [--no-notes]
@@ -108,16 +108,7 @@ module ReadingDiary
         end
         ReadingDiary.book_report(ReadingDiary::Storage.load(path), id: args[0], as_of: args[2])
       when "history"
-        flags = args.dup
-        id = flags.shift if flags.first && !DATE_FLAGS.key?(flags.first)
-        filters = {}
-        flags.each_slice(2) do |name, value|
-          key = DATE_FLAGS[name]
-          unless key && value && !value.start_with?("--") && !filters.key?(key)
-            raise ReadingDiary::Error, "Uso: history [ID] [--from DATA] [--to DATA]"
-          end
-          filters[key] = value
-        end
+        id, filters = parse_date_filters(args, "history [ID] [--from DATA] [--to DATA]")
         ReadingDiary.history(ReadingDiary::Storage.load(path), id: id, **filters)
       when "period"
         expect!(args, 2, "period DATA_INICIAL DATA_FINAL")
@@ -135,8 +126,11 @@ module ReadingDiary
         expect!(args, 2, "estimate ID DATA")
         ReadingDiary.estimate_finish(ReadingDiary::Storage.load(path), id: args[0], on: args[1])
       when "notes"
-        expect_between!(args, 1, 2, "notes TEXTO [ID]")
-        ReadingDiary.search_notes(ReadingDiary::Storage.load(path), query: args[0], id: args[1])
+        usage = "notes TEXTO [ID] [--from DATA] [--to DATA]"
+        raise ReadingDiary::Error, "Uso: #{usage}" if args.empty?
+        query, *flags = args
+        id, filters = parse_date_filters(flags, usage)
+        ReadingDiary.search_notes(ReadingDiary::Storage.load(path), query: query, id: id, **filters)
       when "weekly"
         unless [0, 2].include?(args.length)
           raise ReadingDiary::Error, "Uso: weekly [DATA_INICIAL DATA_FINAL]"
@@ -182,6 +176,20 @@ module ReadingDiary
       else
         raise ReadingDiary::Error, "comando desconhecido: #{command}\n#{HELP}"
       end
+    end
+
+    def parse_date_filters(args, usage)
+      flags = args.dup
+      id = flags.shift if flags.first && !DATE_FLAGS.key?(flags.first)
+      filters = {}
+      flags.each_slice(2) do |name, value|
+        key = DATE_FLAGS[name]
+        unless key && value && !value.start_with?("--") && !filters.key?(key)
+          raise ReadingDiary::Error, "Uso: #{usage}"
+        end
+        filters[key] = value
+      end
+      [id, filters]
     end
 
     def mutate(path)

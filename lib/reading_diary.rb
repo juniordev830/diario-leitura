@@ -5,6 +5,18 @@ require "date"
 module ReadingDiary
   class Error < StandardError; end
 
+  def self.validate_range!(from, to)
+    [from, to].compact.each do |date|
+      begin
+        raise Error, "data invalida" unless date.is_a?(String) && Date.iso8601(date).iso8601 == date
+      rescue Date::Error, TypeError
+        raise Error, "data invalida"
+      end
+    end
+    raise Error, "intervalo invertido" if from && to && from > to
+    true
+  end
+
   def self.empty
     { "books" => [] }
   end
