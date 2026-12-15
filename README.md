@@ -70,6 +70,7 @@ ruby bin/diario.rb streak leitura.json
 ruby bin/diario.rb streak leitura.json 2026-11-01 2026-11-30
 ruby bin/diario.rb monthly leitura.json
 ruby bin/diario.rb monthly leitura.json 2026-10-15 2026-11-10
+ruby bin/diario.rb monthly leitura.json --book livro-1 --from 2026-11-01
 ```
 
 O sistema oferece totais de páginas, livros iniciados/concluídos, dias ativos, sequência de dias com leitura, histórico por livro, progresso percentual e média de páginas por dia ativo. A estimativa de conclusão usa a meta diária configurada ou a média dos últimos 30 dias, arredondando apenas frações de dia para cima; sem atividade recente, retorna uma previsão indisponível em vez de inventar uma data. O progresso é calculado até a data informada em `estimate`, sem contar sessões posteriores. A meta usada é a configurada atualmente; o diário não registra alterações históricas de meta.
@@ -85,7 +86,9 @@ recorte inclusivo. Sem datas, usa todo o histórico. A consulta não altera o di
 
 O comando `monthly` soma páginas por mês. Sem datas, usa todo o histórico.
 Ao informar as duas datas, o período é inclusivo e os meses nas pontas
-mostram apenas as páginas lidas dentro do recorte. A consulta não altera o diário.
+mostram apenas as páginas lidas dentro do recorte. Use `--book ID` para somar
+apenas um livro. As opções `--from` e `--to` são independentes e inclusivas.
+Não combine as opções com datas posicionais. A consulta não altera o diário.
 
 O comando `period` usa datas inclusivas e mantém os subtotais por livro,
 inclusive livros sem leitura no recorte. Consulte os

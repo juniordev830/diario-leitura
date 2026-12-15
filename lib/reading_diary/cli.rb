@@ -33,7 +33,7 @@ module ReadingDiary
         estimate arquivo ID DATA
         notes arquivo TEXTO [ID] [--from DATA] [--to DATA]
         weekly arquivo [DATA_INICIAL DATA_FINAL]
-        monthly arquivo [DATA_INICIAL DATA_FINAL]
+        monthly arquivo [DATA_INICIAL DATA_FINAL | opções: --book ID --from DATA --to DATA]
         export arquivo csv|json books|sessions|daily destino [ID] [--from DATA] [--to DATA] [--no-notes]
         backup arquivo destino.json
     TEXT
@@ -137,10 +137,22 @@ module ReadingDiary
         end
         ReadingDiary.weekly_pages(ReadingDiary::Storage.load(path), from: args[0], to: args[1])
       when "monthly"
-        unless [0, 2].include?(args.length)
-          raise ReadingDiary::Error, "Uso: monthly [DATA_INICIAL DATA_FINAL]"
+        usage = "monthly [DATA_INICIAL DATA_FINAL | --book ID --from DATA --to DATA]"
+        if args.any? { |arg| arg.start_with?("--") }
+          keys = DATE_FLAGS.merge("--book" => :id)
+          filters = {}
+          args.each_slice(2) do |name, value|
+            key = keys[name]
+            unless key && value && !value.start_with?("--") && !filters.key?(key)
+              raise ReadingDiary::Error, "Uso: #{usage}"
+            end
+            filters[key] = value
+          end
+        else
+          raise ReadingDiary::Error, "Uso: #{usage}" unless [0, 2].include?(args.length)
+          filters = { from: args[0], to: args[1] }
         end
-        ReadingDiary.monthly_pages(ReadingDiary::Storage.load(path), from: args[0], to: args[1])
+        ReadingDiary.monthly_pages(ReadingDiary::Storage.load(path), **filters)
       when "export"
         format, scope, destination, *flags = args
         raise ReadingDiary::Error, "Uso: #{EXPORT_USAGE}" unless destination

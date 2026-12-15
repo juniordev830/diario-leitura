@@ -180,6 +180,31 @@ class ReadingDiaryCLITest < Minitest::Test
     assert_equal original, File.binread(@path)
   end
 
+  def test_monthly_filters_one_book_and_accepts_an_open_date_range
+    seed
+    assert_equal 0, call("add", "other", "Outro", "120")[0]
+    assert_equal 0, call("read", "book", "2025-12-31", "20", "")[0]
+    assert_equal 0, call("read", "book", "2026-01-01", "35", "")[0]
+    assert_equal 0, call("read", "other", "2026-01-01", "90", "")[0]
+    original = File.binread(@path)
+    entry = File.expand_path("../bin/diario.rb", __dir__)
+    output, error, status = Open3.capture3(
+      RbConfig.ruby, entry, "monthly", @path, "--book", "book", "--from", "2026-01-01"
+    )
+    assert status.success?, error
+    assert_empty error
+    assert_equal({ "2026-01" => 15 }, JSON.parse(output))
+    assert_equal [0, { "2026-01" => 105 }, ""], call("monthly", "--from", "2026-01-01")
+    assert_equal [0, { "2025-12" => 20 }, ""], call("monthly", "--to", "2025-12-31", "--book", "book")
+    [%w[--book missing], %w[--book book --book other], %w[--book], %w[2026-01-01 --book book]].each do |flags|
+      code, report, failure = call("monthly", *flags)
+      assert_equal 2, code
+      assert_nil report
+      assert_match(/Erro:/, failure)
+    end
+    assert_equal original, File.binread(@path)
+  end
+
   def test_rename_changes_title
     seed
     code, book, = call("rename", "book", "Novo")

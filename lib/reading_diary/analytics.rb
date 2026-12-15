@@ -15,10 +15,11 @@ module ReadingDiary
     days.sort.to_h
   end
 
-  def self.daily_pages(state, from: nil, to: nil)
+  def self.daily_pages(state, from: nil, to: nil, id: nil)
     validate_range!(from, to)
     totals = Hash.new(0)
-    books(state).each do |book|
+    selected = id ? [find_book(state, id)] : books(state)
+    selected.each do |book|
       daily_pages_for(book).each do |date, pages|
         next if from && date < from
         next if to && date > to
@@ -199,8 +200,8 @@ module ReadingDiary
     end.sort.to_h
   end
 
-  def self.monthly_pages(state, from: nil, to: nil)
-    daily_pages(state, from: from, to: to).each_with_object(Hash.new(0)) do |(date, pages), months|
+  def self.monthly_pages(state, from: nil, to: nil, id: nil)
+    daily_pages(state, from: from, to: to, id: id).each_with_object(Hash.new(0)) do |(date, pages), months|
       months[date[0, 7]] += pages
     end.sort.to_h
   end
