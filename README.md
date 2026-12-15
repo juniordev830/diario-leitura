@@ -48,6 +48,10 @@ O ID e cada limite são opcionais; as datas são inclusivas. As páginas lidas
 em cada sessão descontam a posição anterior, inclusive quando ela está
 fora do período consultado.
 
+A busca por anotações também aceita limites inclusivos e opcionais:
+`ruby bin/diario.rb notes leitura.json "capitulo" livro-1 --from 2026-11-01 --to 2026-11-30`.
+A consulta preserva o índice original de cada sessão e não altera o diário.
+
 - Identificadores: 1 a 50 caracteres minúsculos, números e hífens.
 - Títulos: 1 a 200 caracteres; livros: 1 a 100.000 páginas.
 - Datas: ISO 8601 estrito (`AAAA-MM-DD`); sessões não podem retroceder na data ou página.

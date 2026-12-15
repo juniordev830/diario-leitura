@@ -121,11 +121,14 @@ module ReadingDiary
     end
   end
 
-  def self.search_notes(state, query:, id: nil)
+  def self.search_notes(state, query:, id: nil, from: nil, to: nil)
     raise Error, "busca invalida" unless query.is_a?(String) && !query.strip.empty? && query.length <= 200
+    validate_range!(from, to)
     source = id ? [find_book(state, id)] : books(state)
     source.flat_map do |book|
       book["sessions"].each_with_index.filter_map do |session, index|
+        next if from && session["date"] < from
+        next if to && session["date"] > to
         next unless session["note"].downcase.include?(query.downcase)
         { "book_id" => book["id"], "session_index" => index, "date" => session["date"],
           "page" => session["page"], "note" => session["note"] }
