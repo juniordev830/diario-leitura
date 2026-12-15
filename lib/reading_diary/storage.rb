@@ -8,7 +8,23 @@ require_relative "catalog"
 module ReadingDiary
   module Storage
     MAX_BYTES = 10 * 1024 * 1024
+    class StrictObject < Hash
+      def []=(key, value)
+        raise JSON::ParserError, "campo JSON duplicado" if key?(key)
+        super
+      end
+    end
+    private_constant :StrictObject
     module_function
+
+    def ordinary_json(value)
+      case value
+      when Hash then value.transform_values { |child| ordinary_json(child) }
+      when Array then value.map { |child| ordinary_json(child) }
+      else value
+      end
+    end
+    private_class_method :ordinary_json
 
     def load(path, allow_missing: true)
       check_path!(path)
@@ -17,7 +33,8 @@ module ReadingDiary
         return ReadingDiary.empty
       end
       raise ReadingDiary::Error, "arquivo muito grande" if File.size(path) > MAX_BYTES
-      data = JSON.parse(File.read(path, encoding: "UTF-8"))
+      data = JSON.parse(File.read(path, encoding: "UTF-8"), object_class: StrictObject)
+      data = ordinary_json(data)
       ReadingDiary.validate!(data)
     rescue JSON::ParserError, Encoding::InvalidByteSequenceError, Encoding::UndefinedConversionError
       raise ReadingDiary::Error, "arquivo JSON corrompido ou invalido"
