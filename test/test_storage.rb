@@ -23,6 +23,26 @@ class ReadingDiaryStorageTest < Minitest::Test
     refute File.exist?(@path)
   end
 
+  def test_duplicate_fields_are_rejected_without_rewriting_the_catalog
+    original = JSON.generate(@state)
+    [
+      original.sub('"books":', '"books":[],"books":'),
+      original.sub('"title":', '"title":"Rascunho","title":')
+    ].each do |ambiguous|
+      File.binwrite(@path, ambiguous)
+      assert_raises(ReadingDiary::Error) do
+        ReadingDiary::Storage.transaction(@path) { flunk "catalogo ambíguo não deve ser editado" }
+      end
+      assert_equal ambiguous.b, File.binread(@path)
+    end
+  end
+
+  def test_valid_loaded_objects_can_still_be_edited
+    ReadingDiary::Storage.save(@path, @state)
+    ReadingDiary::Storage.transaction(@path) { |state| state["books"][0]["title"] = "Outro título" }
+    assert_equal "Outro título", ReadingDiary::Storage.load(@path)["books"][0]["title"]
+  end
+
   def test_save_and_load_round_trip
     assert ReadingDiary::Storage.save(@path, @state)
     assert_equal @state, ReadingDiary::Storage.load(@path)
