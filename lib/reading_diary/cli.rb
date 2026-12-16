@@ -68,7 +68,7 @@ module ReadingDiary
         mutate(path) { |state| ReadingDiary.rename_book(state, id: args[0], title: args[1]) }
       when "tag"
         expect!(args, 2, "tag ID etiqueta1,etiqueta2")
-        mutate(path) { |state| ReadingDiary.set_tags(state, id: args[0], tags: args[1].empty? ? [] : args[1].split(",")) }
+        mutate(path) { |state| ReadingDiary.set_tags(state, id: args[0], tags: args[1].empty? ? [] : args[1].split(",", -1)) }
       when "goal"
         expect!(args, 2, "goal ID PAGINAS|off")
         target = args[1] == "off" ? nil : number!(args[1])

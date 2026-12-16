@@ -56,6 +56,7 @@ A consulta preserva o índice original de cada sessão e não altera o diário.
 - Títulos: 1 a 200 caracteres; livros: 1 a 100.000 páginas.
 - Datas: ISO 8601 estrito (`AAAA-MM-DD`); sessões não podem retroceder na data ou página.
 - Notas: até 2.000 caracteres; até 20 etiquetas por livro.
+- `tag` substitui as etiquetas do livro. Separe-as com vírgulas, sem itens vazios (como `estudo,`). Para limpar todas, use `ruby bin/diario.rb tag leitura.json livro-1 ""`.
 - A busca combina texto, etiqueta e estado (`unread`, `reading` ou `finished`). Passe `""` no lugar do texto para usar apenas os filtros.
 - Metas: 1 a 1.000 páginas/dia; `goal ... off` remove a meta.
 - `undo` remove **somente a última sessão** e restaura o progresso anterior.

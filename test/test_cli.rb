@@ -213,6 +213,24 @@ class ReadingDiaryCLITest < Minitest::Test
     assert_equal "Novo", call("summary")[1][0]["title"]
   end
 
+  def test_tag_rejects_empty_entries_without_clearing_existing_tags
+    assert_equal 0, call("add", "book", "Livro", "100")[0]
+    assert_equal [0, ["estudo"], ""], call("tag", "book", "estudo")
+    original = File.binread(@path)
+    entry = File.expand_path("../bin/diario.rb", __dir__)
+
+    [",", "ruby,", ",ruby", "ruby,,leitura"].each do |tags|
+      output, error, status = Open3.capture3(RbConfig.ruby, entry, "tag", @path, "book", tags)
+      assert_equal 2, status.exitstatus
+      assert_empty output
+      assert_includes error, "etiquetas invalidas"
+      assert_equal original, File.binread(@path)
+    end
+
+    assert_equal [0, [], ""], call("tag", "book", "")
+    assert_equal [], call("book", "book")[1]["tags"]
+  end
+
   def test_tag_and_goal_are_persistent
     seed
     assert_equal %w[ruby leitura], call("tag", "book", "ruby,leitura")[1]
