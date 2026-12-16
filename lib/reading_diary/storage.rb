@@ -27,20 +27,26 @@ module ReadingDiary
     private_class_method :ordinary_json
 
     def load(path, allow_missing: true)
+      read_snapshot(path, allow_missing: allow_missing).first
+    end
+
+    def read_snapshot(path, allow_missing:)
       check_path!(path)
       unless File.exist?(path)
         raise ReadingDiary::Error, "arquivo de origem inexistente" unless allow_missing
-        return ReadingDiary.empty
+        return [ReadingDiary.empty, nil]
       end
-      raise ReadingDiary::Error, "arquivo muito grande" if File.size(path) > MAX_BYTES
-      data = JSON.parse(File.read(path, encoding: "UTF-8"), object_class: StrictObject)
-      data = ordinary_json(data)
-      ReadingDiary.validate!(data)
+      payload = File.binread(path, MAX_BYTES + 1) || ""
+      raise ReadingDiary::Error, "arquivo muito grande" if payload.bytesize > MAX_BYTES
+      data = JSON.parse(payload.dup.force_encoding(Encoding::UTF_8), object_class: StrictObject)
+      [ReadingDiary.validate!(ordinary_json(data)), payload]
     rescue JSON::ParserError, Encoding::InvalidByteSequenceError, Encoding::UndefinedConversionError
       raise ReadingDiary::Error, "arquivo JSON corrompido ou invalido"
     rescue Errno::EACCES, Errno::EISDIR, Errno::ENOTDIR => error
       raise ReadingDiary::Error, "nao foi possivel ler arquivo: #{error.class}"
     end
+
+    private_class_method :read_snapshot
 
     def save(path, state)
       ReadingDiary.validate!(state)
@@ -91,17 +97,16 @@ module ReadingDiary
     end
 
     def backup(path, destination)
-      state = load(path)
-      raise ReadingDiary::Error, "arquivo de origem inexistente" unless File.file?(path)
+      _, payload = read_snapshot(path, allow_missing: false)
       check_path!(destination)
       raise ReadingDiary::Error, "backup ja existe" if File.exist?(destination)
       parent = File.dirname(File.expand_path(destination))
       raise ReadingDiary::Error, "diretorio de destino inexistente" unless File.directory?(parent)
-      payload = JSON.pretty_generate(state) + "\n"
       created = false
       begin
         File.open(destination, File::WRONLY | File::CREAT | File::EXCL, 0o600) do |file|
           created = true
+          file.binmode
           file.write(payload)
           file.flush
           file.fsync
