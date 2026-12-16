@@ -118,7 +118,7 @@ livro e período e não altera o diário original.
 ruby bin/diario.rb export leitura.json csv sessions novembro.csv livro-1 --from 2026-11-01 --to 2026-11-30
 ```
 
-A exportação CSV inclui cabeçalhos e escapa texto que poderia ser interpretado como fórmula por planilhas. Arquivos de exportação e backup **nunca sobrescrevem** destinos existentes. Não utilize o mesmo caminho para origem e destino.
+A exportação CSV inclui cabeçalhos e escapa texto que poderia ser interpretado como fórmula por planilhas. Arquivos de exportação e backup **nunca sobrescrevem** destinos existentes. O backup valida o diário antes de copiar seus bytes, preservando a formatação e o tamanho do original. Não utilize o mesmo caminho para origem e destino.
 
 ### Persistência e segurança
 

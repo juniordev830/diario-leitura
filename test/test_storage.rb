@@ -147,6 +147,30 @@ class ReadingDiaryStorageTest < Minitest::Test
     assert_equal 0o600, File.stat(destination).mode & 0o777
   end
 
+  def test_empty_diary_file_is_reported_as_invalid_and_is_not_backed_up
+    File.binwrite(@path, "")
+    destination = File.join(@directory, "empty-backup.json")
+    error = assert_raises(ReadingDiary::Error) { ReadingDiary::Storage.load(@path) }
+    assert_match(/JSON corrompido ou invalido/, error.message)
+    assert_raises(ReadingDiary::Error) { ReadingDiary::Storage.backup(@path, destination) }
+    refute File.exist?(destination)
+  end
+
+  def test_backup_copies_exact_valid_bytes_at_the_size_limit
+    compact = JSON.generate(@state) + "\r\n"
+    original = compact + (" " * (ReadingDiary::Storage::MAX_BYTES - compact.bytesize))
+    File.binwrite(@path, original)
+    destination = File.join(@directory, "backup.json")
+    ReadingDiary::Storage.backup(@path, destination)
+    assert original.b == File.binread(destination), "backup deve preservar bytes e tamanho"
+    assert_equal @state, ReadingDiary::Storage.load(destination)
+
+    File.binwrite(@path, original + " ")
+    too_large = File.join(@directory, "invalid-backup.json")
+    assert_raises(ReadingDiary::Error) { ReadingDiary::Storage.backup(@path, too_large) }
+    refute File.exist?(too_large)
+  end
+
   def test_backup_refuses_to_overwrite_existing_file
     ReadingDiary::Storage.save(@path, @state)
     destination = File.join(@directory, "backup.json")
