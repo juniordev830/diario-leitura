@@ -156,6 +156,20 @@ class ReadingDiaryCLITest < Minitest::Test
     assert_equal original, File.binread(@path)
   end
 
+  def test_weekly_filters_one_book_and_preserves_prior_page_delta
+    seed
+    assert_equal 0, call("add", "extra", "Livro extra", "100")[0]
+    assert_equal 0, call("read", "book", "2026-11-01", "20", "Antes")[0]
+    assert_equal 0, call("read", "book", "2026-11-02", "45", "Dentro")[0]
+    assert_equal 0, call("read", "extra", "2026-11-02", "60", "Outro livro")[0]
+    original = File.binread(@path)
+    assert_equal [0, { "2026-11-02" => 25 }, ""], call("weekly", "--book", "book", "--from", "2026-11-02")
+    assert_equal [0, { "2026-10-26" => 20 }, ""], call("weekly", "--to", "2026-11-01")
+    assert_equal 2, call("weekly", "--book", "book", "--book", "extra")[0]
+    assert_equal 2, call("weekly", "2026-11-02", "--to", "2026-11-03")[0]
+    assert_equal original, File.binread(@path)
+  end
+
   def test_monthly_accepts_inclusive_dates_and_counts_page_deltas_across_a_year
     seed
     call("read", "book", "2025-12-29", "10", "Antes")
