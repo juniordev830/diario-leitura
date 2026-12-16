@@ -206,10 +206,13 @@ Mantido por [João Junior](https://github.com/juniordev830).
 ```sh
 ruby bin/diario.rb weekly leitura.json
 ruby bin/diario.rb weekly leitura.json 2026-11-01 2026-11-30
+ruby bin/diario.rb weekly leitura.json --book livro-1 --from 2026-11-01
 ```
 
 O JSON mostra o total de páginas lidas por semana. Cada chave é a data
 da segunda-feira, mesmo quando a semana cruza o início do ano. Com as
 duas datas, o recorte é inclusivo: a primeira e a última semana
-podem mostrar apenas parte da atividade. A consulta não altera o diário.
+podem mostrar apenas parte da atividade. Use `--book ID` para restringir a um
+livro e `--from` e/ou `--to` para limites inclusivos independentes, sem
+combinar essas opções com datas posicionais. A consulta não altera o diário.
 Veja a [especificação](docs/specs/001-resumo-semanal.md).
