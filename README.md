@@ -198,13 +198,43 @@ A biblioteca `ReadingJournal` mantém as sessões em ordem cronológica, inclusi
 
 ```mermaid
 flowchart TD
-    Entry["Comando no terminal"] --> CLI["CLI Ruby"]
-    CLI -->|"Carrega ou abre transação"| Storage["Persistência local"]
-    Storage <-->|"Lê ou salva JSON"| Diary["Arquivo do diário"]
-    CLI -->|"Valida e altera"| Catalog["Catálogo e sessões"]
-    CLI -->|"Consulta"| Analytics["Relatórios e progresso"]
-    CLI -->|"Exporta ou copia"| Export["Arquivo de saída"]
-    Demo["Demonstração Ruby"] --> Library["Biblioteca em memória"]
+    subgraph entrada["TERMINAL"]
+        entry("Comando do diário<br/>bin/diario.rb")
+        cli("Interface de comandos<br/>cli.rb")
+        entry -->|"inicia"| cli
+    end
+    subgraph core["REGRAS E RELATÓRIOS"]
+        catalog("Catálogo e sessões<br/>catalog.rb")
+        analytics("Relatórios e progresso<br/>analytics.rb")
+    end
+    subgraph files["ARQUIVOS LOCAIS"]
+        storage("Persistência local<br/>storage.rb")
+        diary[("Diário em JSON")]
+        export("Exportação e backup<br/>export.rb")
+        storage <-->|"lê e grava"| diary
+    end
+    subgraph demo["DEMONSTRAÇÃO INDEPENDENTE"]
+        sample("Exemplo executável<br/>bin/demo.rb")
+        journal("Biblioteca em memória<br/>reading_journal.rb")
+        sample -->|"usa"| journal
+    end
+    cli -->|"valida e altera"| catalog
+    cli -->|"consulta"| analytics
+    cli -->|"lê ou abre transação"| storage
+    cli -->|"exporta ou copia"| export
+    classDef blue fill:#f0f4ff,stroke:#5975a2,color:#17243b
+    classDef green fill:#effbf4,stroke:#537b66,color:#17243b
+    classDef peach fill:#fff6eb,stroke:#95664c,color:#17243b
+    classDef rose fill:#fff1f7,stroke:#975d80,color:#17243b
+    class entry,cli blue
+    class catalog,analytics green
+    class storage,diary,export peach
+    class sample,journal rose
+    style entrada fill:#dce7fa,stroke:#5975a2,color:#17243b,rx:12px,ry:12px
+    style core fill:#dceee5,stroke:#537b66,color:#17243b,rx:12px,ry:12px
+    style files fill:#f5e6d9,stroke:#95664c,color:#17243b,rx:12px,ry:12px
+    style demo fill:#f4dfeb,stroke:#975d80,color:#17243b,rx:12px,ry:12px
+    linkStyle default stroke:#78638e,stroke-width:1.5px
 ```
 
 A [CLI](lib/reading_diary/cli.rb), iniciada por [bin/diario.rb](bin/diario.rb),
