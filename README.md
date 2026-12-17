@@ -194,6 +194,30 @@ O roteiro histórico está em [docs/PRIMEIRO_INCREMENTO.md](docs/PRIMEIRO_INCREM
 
 A biblioteca `ReadingJournal` mantém as sessões em ordem cronológica, inclusive durante a importação de backups, e estabelece limites de 10.000 livros e 100.000 sessões por livro. O núcleo `ReadingDiary` aplica os mesmos limites de catálogo e histórico e rejeita estados malformados.
 
+## Arquitetura e fluxo de dados
+
+```mermaid
+flowchart TD
+    Entry["Comando no terminal"] --> CLI["CLI Ruby"]
+    CLI -->|"Carrega ou abre transação"| Storage["Persistência local"]
+    Storage <-->|"Lê ou salva JSON"| Diary["Arquivo do diário"]
+    CLI -->|"Valida e altera"| Catalog["Catálogo e sessões"]
+    CLI -->|"Consulta"| Analytics["Relatórios e progresso"]
+    CLI -->|"Exporta ou copia"| Export["Arquivo de saída"]
+    Demo["Demonstração Ruby"] --> Library["Biblioteca em memória"]
+```
+
+A [CLI](lib/reading_diary/cli.rb), iniciada por [bin/diario.rb](bin/diario.rb),
+carrega o JSON pela [persistência](lib/reading_diary/storage.rb). Para
+alterações, abre uma transação e aplica as regras do [catálogo](lib/reading_diary/catalog.rb)
+antes de salvar. As consultas calculam o [progresso e os relatórios](lib/reading_diary/analytics.rb)
+sem gravar o diário; [exportações e backups](lib/reading_diary/export.rb)
+criam um arquivo separado, sem sobrescrever o destino.
+
+A [demonstração](bin/demo.rb) percorre um caminho independente: usa a
+[biblioteca ReadingJournal](lib/reading_journal.rb) em memória, sem abrir o
+arquivo do diário.
+
 ## Código e roteiro de estudo
 
 Como calcular uma sequência de dias sem confundir várias sessões no mesmo dia com vários dias? O [guia de engenharia reversa](docs/ENGENHARIA_REVERSA.md) reúne o mapa dos módulos e uma pergunta técnica baseada no projeto.
