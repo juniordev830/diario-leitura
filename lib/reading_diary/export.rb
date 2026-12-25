@@ -13,7 +13,7 @@ module ReadingDiary
       return value if value.is_a?(Numeric)
       text = value.nil? ? "" : value.to_s
       text = text.gsub("\0", "")
-      text.match?(/\A[\s]*[=+@\-]/) ? "'#{text}" : text
+      text.match?(/\A[[:space:]\uFEFF]*[=+@\-＝＋＠－\t\r\n]/) ? "'#{text}" : text
     end
 
     def csv(rows, columns:)

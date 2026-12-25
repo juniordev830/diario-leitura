@@ -15,6 +15,9 @@ module ReadingDiary
       end
     end
     private_constant :StrictObject
+    # NONBLOCK avoids waiting on a FIFO replaced after the preflight.
+    # NOFOLLOW is available on POSIX and prevents final-component symlink races.
+    SAFE_OPEN = File::NONBLOCK | (File.const_defined?(:NOFOLLOW) ? File::NOFOLLOW : 0)
     module_function
 
     def ordinary_json(value)
@@ -36,13 +39,19 @@ module ReadingDiary
         raise ReadingDiary::Error, "arquivo de origem inexistente" unless allow_missing
         return [ReadingDiary.empty, nil]
       end
-      payload = File.binread(path, MAX_BYTES + 1) || ""
+      payload = File.open(path, File::RDONLY | SAFE_OPEN) do |file|
+        raise ReadingDiary::Error, "arquivo regular obrigatorio" unless file.stat.file?
+        file.binmode
+        file.read(MAX_BYTES + 1) || ""
+      end
       raise ReadingDiary::Error, "arquivo muito grande" if payload.bytesize > MAX_BYTES
-      data = JSON.parse(payload.dup.force_encoding(Encoding::UTF_8), object_class: StrictObject)
+      text = payload.dup.force_encoding(Encoding::UTF_8)
+      raise ReadingDiary::Error, "arquivo JSON corrompido ou invalido" unless text.valid_encoding?
+      data = JSON.parse(text, object_class: StrictObject)
       [ReadingDiary.validate!(ordinary_json(data)), payload]
     rescue JSON::ParserError, Encoding::InvalidByteSequenceError, Encoding::UndefinedConversionError
       raise ReadingDiary::Error, "arquivo JSON corrompido ou invalido"
-    rescue Errno::EACCES, Errno::EISDIR, Errno::ENOTDIR => error
+    rescue Errno::EACCES, Errno::EISDIR, Errno::ENOTDIR, Errno::ELOOP, Errno::ENOENT => error
       raise ReadingDiary::Error, "nao foi possivel ler arquivo: #{error.class}"
     end
 
@@ -80,19 +89,20 @@ module ReadingDiary
       raise ReadingDiary::Error, "bloco obrigatorio" unless block_given?
       check_path!(path)
       lock_path = "#{path}.lock"
-      raise ReadingDiary::Error, "arquivo de trava invalido" if File.symlink?(lock_path)
+      check_path!(lock_path)
       parent = File.dirname(File.expand_path(path))
       raise ReadingDiary::Error, "diretorio de destino inexistente" unless File.directory?(parent)
-      File.open(lock_path, File::RDWR | File::CREAT, 0o600) do |lock|
-        lock.flock(File::LOCK_EX)
+      File.open(lock_path, File::RDWR | File::CREAT | SAFE_OPEN, 0o600) do |lock|
+        raise ReadingDiary::Error, "arquivo de trava invalido" unless lock.stat.file?
+        raise ReadingDiary::Error, "nao foi possivel obter trava" unless lock.flock(File::LOCK_EX)
         state = load(path)
         result = yield(state)
         save(path, state)
         result
       ensure
-        lock.flock(File::LOCK_UN)
+        lock.flock(File::LOCK_UN) if lock.stat.file?
       end
-    rescue Errno::EACCES, Errno::EROFS => error
+    rescue Errno::EACCES, Errno::EROFS, Errno::ELOOP => error
       raise ReadingDiary::Error, "nao foi possivel obter trava: #{error.class}"
     end
 
@@ -127,6 +137,7 @@ module ReadingDiary
       raise ReadingDiary::Error, "caminho invalido" unless path.is_a?(String) && !path.empty? && !path.include?("\0")
       raise ReadingDiary::Error, "links simbolicos nao sao permitidos" if File.symlink?(path)
       raise ReadingDiary::Error, "caminho aponta para diretorio" if File.directory?(path)
+      raise ReadingDiary::Error, "arquivo regular obrigatorio" if File.exist?(path) && !File.file?(path)
       true
     end
 

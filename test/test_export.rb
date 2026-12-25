@@ -41,7 +41,7 @@ class ReadingDiaryExportTest < Minitest::Test
   end
 
   def test_safe_cell_neutralizes_spreadsheet_prefixes
-    ["=1+1", "+cmd", "-cmd", "@cmd", "  =A1"].each do |value|
+    ["=1+1", "+cmd", "-cmd", "@cmd", "  =A1", "\uFEFF =A1", "\u00a0=A1", "＝1+1", "＋1", "－1", "＠A1", "\ttexto", "\ntexto"].each do |value|
       assert_equal "'#{value}", ReadingDiary::Export.safe_cell(value)
     end
   end
