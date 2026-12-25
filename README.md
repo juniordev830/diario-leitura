@@ -4,7 +4,7 @@
 
 ## Aplicação Ruby no terminal
 
-Aplicação de terminal em **Ruby**, sem dependências externas de produção, para acompanhar livros, sessões, metas, anotações e estatísticas. Os dados ficam em um arquivo JSON local.
+Versão **0.1.1** — aplicação de terminal em **Ruby**, sem dependências externas de produção, para acompanhar livros, sessões, metas, anotações e estatísticas. Os dados ficam em um arquivo JSON local.
 
 ### Requisitos
 
@@ -118,14 +118,14 @@ livro e período e não altera o diário original.
 ruby bin/diario.rb export leitura.json csv sessions novembro.csv livro-1 --from 2026-11-01 --to 2026-11-30
 ```
 
-A exportação CSV inclui cabeçalhos e escapa texto que poderia ser interpretado como fórmula por planilhas. Arquivos de exportação e backup **nunca sobrescrevem** destinos existentes. O backup valida o diário antes de copiar seus bytes, preservando a formatação e o tamanho do original. Não utilize o mesmo caminho para origem e destino.
+A exportação CSV inclui cabeçalhos e neutraliza marcadores de fórmula, inclusive após BOM ou espaços Unicode e variantes de largura inteira. A mitigação não garante todos os importadores; importe campos não confiáveis como texto. Arquivos de exportação e backup **nunca sobrescrevem** destinos existentes. O backup valida o diário antes de copiar seus bytes, preservando a formatação e o tamanho do original. Não utilize o mesmo caminho para origem e destino.
 
 ### Persistência e segurança
 
-- JSON validado ao carregar e antes de salvar; erros não alteram o arquivo original.
+- JSON com UTF-8 estrito validado ao carregar e antes de salvar; erros não alteram o arquivo original.
 - Gravação em arquivo temporário no mesmo diretório, com `fsync` e renomeação atômica.
 - Operações de escrita usam uma trava de arquivo (`.lock`) para reduzir perda de dados em processos simultâneos que usam este aplicativo.
-- Arquivos novos são privados (`0600` em sistemas POSIX); links simbólicos nos caminhos de arquivo são rejeitados.
+- Arquivos novos são privados (`0600` em sistemas POSIX); links simbólicos no componente final, arquivos especiais e travas não regulares são rejeitados. Use diretórios privados e confiáveis; não há proteção contra alterações hostis nos diretórios-pai.
 - Tamanho máximo de 10 MiB por arquivo JSON; a aplicação não realiza sincronização remota.
 
 **Limites:** não é um serviço web, não implementa autenticação, criptografia, edição de sessões antigas ou sincronização entre máquinas. O arquivo de trava pode permanecer após o encerramento; isso é esperado. Não edite o JSON manualmente enquanto a aplicação estiver em uso.
@@ -210,7 +210,7 @@ flowchart TD
             analytics("Relatórios e progresso<br/>analytics.rb")
         end
         subgraph files["ARQUIVOS LOCAIS"]
-            storage("Gravação atômica sob bloqueio<br/>storage.rb")
+            storage("Validação UTF-8 e gravação atômica sob bloqueio<br/>storage.rb")
             diary[("Diário em JSON")]
             export("Exportação e backup<br/>export.rb")
             storage -->|"lê e substitui o diário"| diary
@@ -275,3 +275,31 @@ podem mostrar apenas parte da atividade. Use `--book ID` para restringir a um
 livro e `--from` e/ou `--to` para limites inclusivos independentes, sem
 combinar essas opções com datas posicionais. A consulta não altera o diário.
 Veja a [especificação](docs/specs/001-resumo-semanal.md).
+
+
+## Pacote fonte local e medição
+
+Com Ruby 3.2+ e Python 3:
+
+```sh
+python tools/package_source.py
+python tools/verify_source.py
+ruby tools/benchmark.rb
+```
+
+O ZIP reproduzível contém apenas código, documentação, testes e CI;
+não inclui diários pessoais, runtime ou dependências instaladas.
+A verificação compara os bytes de duas gerações e executa ambas as suítes,
+a demonstração e o fluxo CLI de cadastro/leitura/backup/exportação na
+extração independente. Para reverter, use o commit anterior em outra
+pasta, preservando os arquivos originais; nenhuma migração é necessária.
+
+Em Ruby 3.3.9, Linux, exportação CSV de livros sintéticos com uma sessão
+cada, mediana de três medições após aquecimento: 10 livros 0,320 ms;
+1.000 livros 35,011 ms; 5.000 livros 172,915 ms. Inclui validação do estado
+e geração do CSV em memória, não inclui disco ou inicialização do Ruby.
+Não é teste de carga nem garantia de desempenho.
+
+Veja [o histórico](CHANGELOG.md). Não há licença autoral declarada:
+o pacote destina-se à validação privada pelo mantenedor, sem autorização
+documentada de redistribuição comercial.

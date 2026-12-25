@@ -211,6 +211,24 @@ class ReadingDiaryStorageTest < Minitest::Test
     end
   end
 
+  def test_special_files_are_not_opened_as_diaries_or_locks
+    skip "POSIX FIFO unavailable" unless File.respond_to?(:mkfifo)
+    File.mkfifo(@path)
+    assert_raises(ReadingDiary::Error) { ReadingDiary::Storage.check_path!(@path) }
+    assert_raises(ReadingDiary::Error) { ReadingDiary::Storage.load(@path) }
+    File.delete(@path)
+    File.mkfifo("#{@path}.lock")
+    assert_raises(ReadingDiary::Error) { ReadingDiary::Storage.transaction(@path) { flunk "invalid lock" } }
+    refute File.exist?(@path)
+  end
+
+  def test_invalid_utf8_is_rejected_without_rewriting
+    invalid = JSON.generate(@state).b.sub("Exemplo".b, "\xFF".b)
+    File.binwrite(@path, invalid)
+    assert_raises(ReadingDiary::Error) { ReadingDiary::Storage.load(@path) }
+    assert_equal invalid, File.binread(@path)
+  end
+
   def test_invalid_paths_are_rejected
     ["", "\0", nil].each do |path|
       assert_raises(ReadingDiary::Error) { ReadingDiary::Storage.check_path!(path) }
